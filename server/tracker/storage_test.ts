@@ -12,7 +12,7 @@ Deno.test({
   ignore: Deno.env.get("MUSIC_TEST_DATABASE") !== "1",
   fn: async () => {
     const sql = postgres(Deno.env.get("WEB_DB_URI")!, {
-      ssl: "require",
+      ssl: Deno.env.get("WEB_DB_URI")!.includes("sslmode=disable") ? false : "require",
       prepare: false,
       max: 1,
       connect_timeout: 15,
