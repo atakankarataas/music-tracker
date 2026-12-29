@@ -51,6 +51,16 @@ Module._load = (request, ...rest) => {
   assert.equal(list.items.find(x=>x.title===artist).count,expected.plays);
   const pattern=await getListeningPatterns('2025-01-01','2025-11-12');
   assert.ok(pattern.top_five<=pattern.total);
+  const eras=await load('lib/listening-eras.ts').getListeningEras();
+  assert.equal(eras.artists.length,8);
+  const totals=await sql`SELECT artist_name AS name,sum(play_weight)::double precision AS plays FROM music_read.artist_plays
+    GROUP BY 1 ORDER BY 2 DESC LIMIT 8`;
+  for (const {name,plays} of totals) {
+    const era=eras.artists.find(x=>x.name===name);
+    assert.ok(era,`${name} is missing from the eras`);
+    assert.equal(era.plays.length,eras.quarters.length);
+    assert.ok(Math.abs(era.plays.reduce((a,b)=>a+b,0)-plays)<0.01,`${name} eras differ from lifetime plays`);
+  }
   assert.ok(!formatNumber(231.15).includes('.'));
   console.log('Lifetime artist details, milestones, Library and rounded display agree; concentration bounded.');
   const views=await sql`SELECT count(*)::int AS n FROM music_read.scrobbles WHERE ms_played<=30000 OR incognito_mode IS TRUE`;

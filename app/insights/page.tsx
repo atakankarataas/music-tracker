@@ -3,8 +3,10 @@ import { Award, Check, Headphones, LockKeyhole } from "lucide-react";
 import type { Metadata } from "next";
 
 import { ActivityHeatmap, BarChart, HourChart, LineChart } from "@/components/charts";
+import { ErasChart } from "@/components/eras-chart";
 import { PageHeader, SectionHeader, StatTile, Surface } from "@/components/ui";
 import { getInsightsData } from "@/lib/data";
+import { getListeningEras } from "@/lib/listening-eras";
 import { getListeningPatterns } from "@/lib/listening-patterns";
 import { calendarRange } from "@/lib/periods";
 import { formatDate, formatNumber } from "@/lib/format";
@@ -19,7 +21,7 @@ export default async function InsightsPage({ searchParams }: { searchParams: Pro
   const requested = (await searchParams).period;
   const period = requested === "90d" || requested === "365d" ? requested : "30d";
   const range = calendarRange(period);
-  const [data, legacy, patterns, genreMood] = await Promise.all([getInsightsData(), getLegacyInsightsFeatures(), getListeningPatterns(range.start, range.end), getGenreMood(6)]);
+  const [data, legacy, patterns, genreMood, eras] = await Promise.all([getInsightsData(), getLegacyInsightsFeatures(), getListeningPatterns(range.start, range.end), getGenreMood(6), getListeningEras()]);
   const percentage = (value: number) => patterns.total ? Math.round(value / patterns.total * 100) : 0;
   const dominant = patterns.dayparts.reduce((a,b) => b.value > a.value ? b : a);
   const repeatShare = percentage(patterns.total - patterns.tracks);
@@ -57,6 +59,13 @@ export default async function InsightsPage({ searchParams }: { searchParams: Pro
         <StatTile label={`Last ${formatNumber(data.heatmap.length)} days`} value={formatNumber(recentTotal)} />
         <StatTile label="Active days" value={`${formatNumber(activeRecentDays)} / ${formatNumber(data.heatmap.length)}`} />
       </section>
+
+      {eras.artists.length ? (
+        <Surface>
+          <SectionHeader title="Your eras" detail="When your most played artists arrived, peaked and faded · plays per quarter, same scale" />
+          <ErasChart {...eras} />
+        </Surface>
+      ) : null}
 
       <Surface>
         <SectionHeader title="Listening clock" detail="Lifetime plays by local hour" />
