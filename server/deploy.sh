@@ -10,16 +10,17 @@ git archive HEAD | $SERVER_SSH "set -e; cd /opt/muzik; rm -rf app.new; mkdir app
 $SERVER_SSH "REV=$REV bash -s" <<'REMOTE'
 set -euo pipefail
 cd /opt/muzik
+# </dev/null keeps docker from swallowing the rest of this script.
 # Build from the new code first; the running site is untouched if that fails.
 cp app.new/server/compose.yml compose.new.yml
 sed -i 's#context: ./app,#context: ./app.new,#' compose.new.yml
-docker compose -f compose.new.yml --profile tools build -q
+docker compose -f compose.new.yml --profile tools build -q </dev/null
 rm -rf app.old; [ ! -d app ] || mv app app.old
 mv app.new app; rm compose.new.yml
 cp app/server/compose.yml compose.yml
 install -m 700 app/server/backup.sh backup.sh
-docker compose run --rm ingest python ingest/migrate.py | grep -v '^skip'
-docker compose up -d
+docker compose run --rm ingest python ingest/migrate.py </dev/null | grep -v '^skip'
+docker compose up -d </dev/null
 for i in $(seq 40); do
   s=$(docker inspect -f '{{.State.Health.Status}}' muzik-web muzik-tracker muzik-db | sort -u)
   [ "$s" = healthy ] && break; sleep 3
