@@ -1,45 +1,43 @@
-.headerActions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-}
+.intro { display: flex; align-items: end; justify-content: space-between; gap: 6px 24px; flex-wrap: wrap; padding-top: 4px; }
+.intro h1 { margin: 0; font-family: var(--font-heading); font-size: clamp(26px, 3vw, 34px); font-weight: 600; line-height: 1.15; letter-spacing: -.035em; }
+.intro p { margin: 4px 0 0; color: var(--text-secondary); font-size: 14px; }
 
-.rangePanel {
-  display: grid;
-  gap: 12px;
-  padding: 14px 16px;
+.filters { position: relative; display: flex; align-items: center; gap: 10px; }
+
+.customDates > summary {
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 13px;
   border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+}
+.customDates > summary::-webkit-details-marker { display: none; }
+.customDates > summary:hover, .customDates[open] > summary { border-color: var(--border-strong); color: var(--text-primary); }
+.customDates > summary[data-active] { background: var(--raised); color: var(--text-primary); }
+.customDates > div {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 8px);
+  left: 0;
+  padding: 16px;
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--surface) 84%, transparent);
+  background: var(--surface);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .4);
 }
-
-/* Previously space-between, which stranded the label at the far left and the
-   value at the far right of a 1120px panel with nothing in between. Stacking
-   them keeps the value attached to the label it belongs to. */
-.rangePanel > div:first-child {
-  display: grid;
-  justify-items: start;
-  gap: 3px;
-}
-
-.rangePanel > div:first-child :global(.eyebrow) {
-  margin: 0;
-}
-
-.rangePanel > div:first-child strong {
-  font-family: var(--font-heading);
-  font-size: 18px;
-  font-weight: 600;
-  letter-spacing: -.02em;
-}
+.customDates p { margin: 12px 0 0; color: var(--text-secondary); font-size: 13px; }
 
 .customRange {
   display: flex;
   align-items: end;
   gap: 10px;
-  padding-top: 11px;
-  border-top: 1px solid var(--border-subtle);
 }
 
 .customRange label {
@@ -70,63 +68,47 @@
   cursor: pointer;
 }
 
-.threeColumns {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+.hero { display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); align-items: center; gap: 28px; }
+.heroCopy { display: grid; gap: 4px; }
+.heroCopy h2 { margin: 0; color: var(--text-secondary); font-size: 13px; font-weight: 500; }
+.heroCopy p { margin: 0; color: var(--text-secondary); font-size: 15px; }
+.heroCopy p strong { margin-right: 4px; color: var(--accent); font-family: var(--font-heading); font-size: clamp(44px, 5vw, 60px); font-weight: 600; line-height: 1.05; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+.heroCopy > span { color: var(--text-secondary); font-size: 13px; }
+.heroCopy small { display: flex; align-items: start; gap: 6px; margin-top: 10px; color: var(--text-secondary); font-size: 12px; line-height: 1.45; }
+.heroCopy small svg { flex: 0 0 auto; margin-top: 1px; }
+
+.tabs { display: none; }
+.threeColumns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.topPanel { min-width: 0; }
+
+.muted { color: var(--text-tertiary); }
+
+/* Opens under its own button where there is room beside the periods. */
+@media (min-width: 1081px) {
+  .customDates { position: relative; }
 }
-
-.comparison {
-  display: grid;
-  align-content: center;
-  min-height: 134px;
-  gap: 5px;
-}
-
-.comparison > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  width: max-content;
-  color: #f07178;
-  font-size: 13px;
-  font-weight: 650;
-}
-
-.comparison > span[data-positive] { color: #74c69d; }
-.comparison strong { font-family: var(--font-heading); font-size: clamp(28px, 3vw, 42px); letter-spacing: -.045em; }
-.comparison small, .muted { color: var(--text-tertiary); }
-
-.tagRanking { display: grid; gap: 11px; }
-.tagRanking > div { display: grid; grid-template-columns: minmax(90px, 1fr) 2fr auto; align-items: center; gap: 12px; font-size: 13px; }
-.tagRanking span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: capitalize; }
-/* These two used --surface-raised and --text, which are not defined anywhere.
-   The track lost its background and the fill resolved to nothing, so the genre
-   bars rendered invisible. Matched to .bar-item in globals.css. */
-.tagRanking i { height: 4px; overflow: hidden; border-radius: 999px; background: var(--recessed); }
-.tagRanking b { display: block; height: 100%; border-radius: inherit; background: color-mix(in oklch, var(--accent) 58%, var(--text-tertiary)); }
-.tagRanking strong { color: var(--text-tertiary); font-size: 12px; font-variant-numeric: tabular-nums; }
-
-.moodCloud { display: flex; flex-wrap: wrap; gap: 9px; }
-.moodCloud > span { display: inline-flex; align-items: center; gap: 8px; padding: 9px 11px; border: 1px solid var(--border-subtle); border-radius: 999px; background: var(--raised); font-size: 13px; text-transform: capitalize; }
-.moodCloud small { color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
-
-.memories { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.memories a { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 10px; border-radius: 12px; color: inherit; text-decoration: none; transition: background .18s ease; }
-.memories a:hover { background: var(--raised); }
-.memories a > span { display: grid; min-width: 0; gap: 3px; }
-.memories strong, .memories small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.memories small { color: var(--text-tertiary); }
-.memories em { color: var(--text-tertiary); font-size: 12px; font-style: normal; white-space: nowrap; }
 
 @media (max-width: 1080px) {
   .threeColumns { grid-template-columns: 1fr; }
+  .topPanel:not([data-active]) { display: none; }
+  .tabs { display: flex; gap: 3px; margin-bottom: 10px; padding: 3px; border-radius: var(--radius-md); background: var(--recessed); }
+  .tabs button { flex: 1; min-height: 40px; border: 0; border-radius: 7px; background: none; color: var(--text-secondary); font-size: 13px; font-weight: 500; cursor: pointer; }
+  .tabs button[aria-pressed="true"] { background: var(--raised); color: var(--text-primary); }
 }
 
 @media (max-width: 720px) {
-  .headerActions { justify-content: flex-start; }
+  .filters { align-items: stretch; flex-direction: column; gap: 8px; }
+  .filters :global(.segmented a) { min-height: 40px; padding-inline: 5px; }
+  .customDates > summary { width: 100%; min-height: 40px; justify-content: center; }
+  .customDates > div { right: 0; }
   .customRange { align-items: stretch; flex-direction: column; }
-  .customRange input, .customRange button { width: 100%; }
-  .memories { grid-template-columns: 1fr; }
-  .memories em { display: none; }
+  .customRange input, .customRange button { width: 100%; min-height: 44px; }
+  .customRange button { justify-content: center; }
+  .hero { grid-template-columns: 1fr; gap: 14px; }
+  .hero :global(.line-chart svg) { height: 128px; }
+}
+
+@media (max-width: 370px) {
+  .filters :global(.segmented) { gap: 0; }
+  .filters :global(.segmented a) { padding-inline: 3px; font-size: 11px; letter-spacing: -.01em; }
 }

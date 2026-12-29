@@ -8,7 +8,7 @@ import { getInsightsData } from "@/lib/data";
 import { getListeningPatterns } from "@/lib/listening-patterns";
 import { calendarRange } from "@/lib/periods";
 import { formatDate, formatNumber } from "@/lib/format";
-import { getLegacyInsightsFeatures } from "@/lib/legacy-features";
+import { getGenreMood, getLegacyInsightsFeatures } from "@/lib/legacy-features";
 
 import styles from "./insights.module.css";
 
@@ -19,7 +19,7 @@ export default async function InsightsPage({ searchParams }: { searchParams: Pro
   const requested = (await searchParams).period;
   const period = requested === "90d" || requested === "365d" ? requested : "30d";
   const range = calendarRange(period);
-  const [data, legacy, patterns] = await Promise.all([getInsightsData(), getLegacyInsightsFeatures(), getListeningPatterns(range.start, range.end)]);
+  const [data, legacy, patterns, genreMood] = await Promise.all([getInsightsData(), getLegacyInsightsFeatures(), getListeningPatterns(range.start, range.end), getGenreMood(6)]);
   const percentage = (value: number) => patterns.total ? Math.round(value / patterns.total * 100) : 0;
   const dominant = patterns.dayparts.reduce((a,b) => b.value > a.value ? b : a);
   const repeatShare = percentage(patterns.total - patterns.tracks);
@@ -78,6 +78,32 @@ export default async function InsightsPage({ searchParams }: { searchParams: Pro
         <SectionHeader title="Recent activity" detail="Twelve months, shown from oldest to newest" />
         <ActivityHeatmap data={data.heatmap} />
       </Surface>
+
+      <div className="split-grid">
+        <Surface>
+          <SectionHeader
+            title="Genres"
+            detail={`Most present across the ${formatNumber(genreMood.genrePlays)} plays your tracker has enriched so far`}
+          />
+          {genreMood.genres.length ? (
+            <div className={styles.tagRanking}>
+              {genreMood.genres.map((genre) => {
+                const maximum = genreMood.genres[0]?.count || 1;
+                return <div key={genre.name}><span>{genre.name}</span><i><b style={{ width: `${(genre.count / maximum) * 100}%` }} /></i><strong>{formatNumber(genre.count)}</strong></div>;
+              })}
+            </div>
+          ) : <p className={styles.muted}>Genre metadata will appear as your tracker enriches artists.</p>}
+        </Surface>
+        <Surface>
+          <SectionHeader
+            title="Listening moods"
+            detail={`Across ${formatNumber(genreMood.moodPlays)} approximately classified plays; based on track names and genres`}
+          />
+          {genreMood.moods.length ? (
+            <div className={styles.moodCloud}>{genreMood.moods.map((mood) => <span key={mood.name}>{mood.name}<small>{formatNumber(mood.count)}</small></span>)}</div>
+          ) : <p className={styles.muted}>Mood metadata has not been recorded yet.</p>}
+        </Surface>
+      </div>
 
       <Surface>
         <SectionHeader title="Milestones collection" detail="Moments earned through the life of your archive" />
