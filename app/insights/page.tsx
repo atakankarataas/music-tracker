@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Award, Check, Headphones, LockKeyhole } from "lucide-react";
 import type { Metadata } from "next";
 
-import { ActivityHeatmap, BarChart, HourChart, LineChart } from "@/components/charts";
+import { ActivityHeatmap, BarChart, LineChart } from "@/components/charts";
+import { ClockChart } from "@/components/clock-chart";
 import { ErasChart } from "@/components/eras-chart";
 import { PageHeader, SectionHeader, StatTile, Surface } from "@/components/ui";
 import { getInsightsData } from "@/lib/data";
@@ -49,7 +50,7 @@ export default async function InsightsPage({ searchParams }: { searchParams: Pro
           <article><span>YOUR INNER CIRCLE</span><strong>{percentage(patterns.top_five)}%</strong><h3>From just five artists</h3><p>The share of plays belonging to your five most played artists.</p></article>
         </div>
         <div className="split-grid"><Surface><SectionHeader title="When music finds you" detail="Four chapters of your day · Istanbul time" /><div className={styles.dayparts}>{patterns.dayparts.map((part,i) => <div key={part.label}><div><span>{part.label} <small>{["00–06", "06–12", "12–18", "18–24"][i]}</small></span><strong>{percentage(part.value)}%</strong></div><div className={styles.meter}><i style={{width:`${percentage(part.value)}%`}} /></div></div>)}</div></Surface>
-        <Surface><SectionHeader title="Little things, worth remembering" detail="Highlights from your selected period" /><div className={styles.highlights}><article><span>YOUR BIGGEST DAY</span><strong>{patterns.peak_day ? formatDate(patterns.peak_day) : "Still to come"}</strong><p>{formatNumber(patterns.peak_plays)} recorded plays in one day.</p></article><article><span>TIME WE CAN MEASURE</span><strong>{formatNumber(patterns.known_minutes)} min</strong><p>Actual export listening time, available for {patterns.timed_plays} of {formatNumber(patterns.total)} plays ({percentage(patterns.timed_plays)}%). API-only plays do not include measured listening time.</p></article></div></Surface></div>
+        <Surface><SectionHeader title="Little things, worth remembering" detail="Highlights from your selected period" /><div className={styles.highlights}><article><span>YOUR BIGGEST DAY</span><strong>{patterns.peak_day ? formatDate(patterns.peak_day) : "Still to come"}</strong><p>{formatNumber(patterns.peak_plays)} recorded plays in one day.</p></article>{patterns.timed_plays ? <article><span>TIME WE CAN MEASURE</span><strong>{formatNumber(patterns.known_minutes)} min</strong><p>Actual export listening time, available for {patterns.timed_plays} of {formatNumber(patterns.total)} plays ({percentage(patterns.timed_plays)}%). API-only plays do not include measured listening time.</p></article> : null}</div></Surface></div>
       </section>
 
       <div className={styles.archiveHeading}><span className={styles.kicker}>THE BIGGER PICTURE</span><h2>Across your archive.</h2><p>The charts below keep their own lifetime or labelled calendar ranges.</p></div>
@@ -67,21 +68,21 @@ export default async function InsightsPage({ searchParams }: { searchParams: Pro
         </Surface>
       ) : null}
 
-      <Surface>
-        <SectionHeader title="Listening clock" detail="Lifetime plays by local hour" />
-        <HourChart data={data.hourly} />
-      </Surface>
-
-      <div className="split-grid split-grid-weighted">
+      <div className="split-grid">
         <Surface>
-          <SectionHeader title="Last twelve months" detail="Monthly listening volume" />
-          <LineChart data={data.monthly} />
+          <SectionHeader title="Listening clock" detail="Lifetime plays by local hour" />
+          <ClockChart data={data.hourly} />
         </Surface>
-        <Surface>
+        <Surface className={styles.stretch}>
           <SectionHeader title="Week shape" detail="Lifetime plays by weekday" />
           <BarChart data={data.weekdays} />
         </Surface>
       </div>
+
+      <Surface>
+        <SectionHeader title="Last twelve months" detail="Monthly listening volume" />
+        <LineChart data={data.monthly} />
+      </Surface>
 
       <Surface>
         <SectionHeader title="Recent activity" detail="Twelve months, shown from oldest to newest" />

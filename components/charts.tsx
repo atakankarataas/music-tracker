@@ -198,45 +198,6 @@ export function BarChart({ data }: { data: ChartPoint[] }) {
   );
 }
 
-export function HourChart({ data }: { data: ChartPoint[] }) {
-  const [activeIndex, setActiveIndex] = useState<number | null>(null);
-  const max = Math.max(...data.map((point) => point.value), 1);
-  const total = data.reduce((sum, point) => sum + point.value, 0);
-  const peak = data.reduce((best, point) => point.value > best.value ? point : best, data[0]);
-  const active = activeIndex === null ? null : data[activeIndex];
-  return (
-    <div className="hour-chart interactive-chart" aria-label="Listening by hour">
-      {active ? (
-        <ChartTooltip
-          detail={`${percentage(active.value, total)} of all plays`}
-          title={`${active.label}:00–${active.label}:59`}
-          value={playLabel(active.value)}
-          x={((activeIndex! + 0.5) / data.length) * 100}
-        />
-      ) : null}
-      {data.map((point, index) => (
-        <div
-          aria-label={`${point.label}:00, ${playLabel(point.value)}`}
-          className="hour-column"
-          key={point.label}
-          onBlur={() => setActiveIndex(null)}
-          onFocus={() => setActiveIndex(index)}
-          onPointerEnter={() => setActiveIndex(index)}
-          onPointerMove={() => setActiveIndex(index)}
-          onPointerLeave={() => setActiveIndex(null)}
-          tabIndex={0}
-        >
-          <i
-            data-peak={point.label === peak?.label || undefined}
-            style={{ height: `${Math.max(3, (point.value / max) * 100)}%` }}
-          />
-          {Number(point.label) % 2 === 0 ? <span>{point.label}</span> : <span />}
-        </div>
-      ))}
-    </div>
-  );
-}
-
 export function ActivityHeatmap({ data }: { data: Array<{ date: string; value: number }> }) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const max = Math.max(...data.map((day) => day.value), 1);

@@ -153,12 +153,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .bar-item b { display: block; height: 100%; border-radius: inherit; background: color-mix(in oklch, var(--accent) 58%, var(--text-tertiary)); transition: background 150ms var(--ease-standard); }
 .bar-item:hover b, .bar-item:focus-visible b { background: var(--accent); }
 .bar-item strong { color: var(--text-secondary); text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
-.hour-chart { height: clamp(170px, 24vh, 250px); display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); align-items: end; gap: 5px; padding-top: 8px; }
-.hour-column { height: 100%; display: grid; grid-template-rows: 1fr 20px; align-items: end; gap: 7px; border-radius: 4px; }
-.hour-column i { width: 100%; min-height: 3px; border-radius: 4px 4px 2px 2px; background: var(--text-secondary); transition: background 160ms var(--ease-standard); }
-.hour-column:hover i, .hour-column:focus-visible i { background: var(--accent); }
-.hour-column i[data-peak] { background: var(--accent); }
-.hour-column span { color: var(--text-quaternary); font-size: 10px; text-align: center; }
 .heatmap-wrap { min-height: 34px; }
 /* Fixed 14px columns left most of a wide panel empty. Stretching the columns
    makes the heatmap span its container at any width. */
@@ -381,7 +375,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .detail-hero { min-height: 0; align-items: start; flex-direction: column; gap: 22px; }
   .detail-hero > .artwork { width: 152px; height: 152px; }
   .play-count { max-width: 88px; }
-  .hour-chart { gap: 3px; }
   .site-footer { align-items: start; flex-direction: column; justify-content: center; gap: 3px; }
   .now-playing { right: 16px; bottom: 16px; }
 }

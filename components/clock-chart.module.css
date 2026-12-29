@@ -1,0 +1,13 @@
+.clock { position: relative; width: min(100%, 340px); margin: 0 auto; border-radius: 50%; }
+.clock svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; }
+.clock text { fill: var(--text-tertiary); font-size: 12px; font-variant-numeric: tabular-nums; }
+.guide { fill: none; stroke: var(--border-subtle); stroke-width: 1; }
+.target { fill: transparent; }
+.bar { fill: color-mix(in oklch, var(--text-secondary) 55%, var(--surface)); transition: fill 160ms var(--ease-standard); }
+.clock g[data-active] .bar { fill: var(--accent); }
+.clock g[data-active] .target { fill: color-mix(in oklch, var(--accent) 8%, transparent); }
+.reading { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; margin: 0; pointer-events: none; }
+.reading small, .reading span { color: var(--text-secondary); font-size: 11px; font-variant-numeric: tabular-nums; }
+.reading strong { font-family: var(--font-heading); font-size: 24px; font-weight: 600; line-height: 1.25; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) { .bar { transition: none; } }
