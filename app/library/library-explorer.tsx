@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   Bookmark,
   CalendarDays,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Disc3,
@@ -15,6 +16,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState, useTransition, type CSSProperties } from "react";
 
+import styles from "@/app/library/library.module.css";
 import { Artwork } from "@/components/ui";
 import { entityHref, formatNumber } from "@/lib/format";
 
@@ -189,12 +191,22 @@ export function LibraryExplorer({ data, state }: { data: LibraryViewData; state:
   const [savedFilters, setSavedFilters] = useState<SavedFilter[]>([]);
   const [savedNotice, setSavedNotice] = useState("");
   const [activeChartPoint, setActiveChartPoint] = useState<{ label: string; value: number; index: number } | null>(null);
+  const hasActiveSecondaryFilters = state.period === "custom" || state.sort !== "plays_desc";
+  const [filtersOpen, setFiltersOpen] = useState(hasActiveSecondaryFilters);
+  const [isWide, setIsWide] = useState(false);
   const hasMounted = useRef(false);
 
   useEffect(() => {
     hasMounted.current = true;
     const timer = window.setTimeout(() => setSavedFilters(readSavedFilters()), 0);
-    return () => window.clearTimeout(timer);
+    const mediaQuery = window.matchMedia("(min-width: 641px)");
+    const syncWidth = () => setIsWide(mediaQuery.matches);
+    syncWidth();
+    mediaQuery.addEventListener("change", syncWidth);
+    return () => {
+      window.clearTimeout(timer);
+      mediaQuery.removeEventListener("change", syncWidth);
+    };
   }, []);
 
   const navigate = (changes: Partial<LibraryState>, replace = false) => {
@@ -306,7 +318,6 @@ export function LibraryExplorer({ data, state }: { data: LibraryViewData; state:
             </button>
           ) : <p className="eyebrow">Collection</p>}
           <h1>{data.headerInfo?.title ?? "Library"}</h1>
-          <p className="feature-footnote">Artist counts and order use the same calculation as every other page. Artist totals overlap; overall listening counts each play once. Missing catalogue credits fall back to the recorded artist.</p>
           <p className="page-description">
             {data.headerInfo
               ? `${formatNumber(data.headerInfo.count)} plays${data.headerInfo.trackCount ? ` · ${formatNumber(data.headerInfo.trackCount)} tracks` : ""}`
@@ -342,8 +353,8 @@ export function LibraryExplorer({ data, state }: { data: LibraryViewData; state:
         ))}
       </nav>
 
-      <section className="library-controls" aria-label="Library controls">
-        <div className="library-search">
+      <section className={styles.controls} aria-label="Library controls">
+        <div className={styles.search}>
           <Search aria-hidden="true" size={16} strokeWidth={1.6} />
           <input
             aria-label="Search this library view"
@@ -360,19 +371,73 @@ export function LibraryExplorer({ data, state }: { data: LibraryViewData; state:
           ) : null}
         </div>
 
-        <label className="library-select">
-          <SlidersHorizontal aria-hidden="true" size={15} />
-          <span className="sr-only">Sort library</span>
-          <select value={state.sort} onChange={(event) => navigate({ sort: event.target.value as LibrarySort, page: 1 })}>
-            {SORTS.map((sort) => <option key={sort.value} value={sort.value}>{sort.label}</option>)}
-          </select>
-        </label>
+        <div className={styles.periodsWrap} data-busy={isPending || undefined}>
+          <div className={styles.periods} role="group" aria-label="Quick date ranges">
+            {PERIODS.map((period) => (
+              <button
+                aria-pressed={state.period === period.value}
+                data-active={state.period === period.value || undefined}
+                key={period.value}
+                onClick={() => navigate({ period: period.value, start: "", end: "", page: 1 })}
+                title={period.label}
+                type="button"
+              >
+                {period.short}
+              </button>
+            ))}
+          </div>
+        </div>
 
-        <button className="library-save" onClick={saveFilter} type="button">
-          <Bookmark aria-hidden="true" size={15} />
-          Save filter
-        </button>
+        <details
+          className={styles.moreFilters}
+          onToggle={(event) => {
+            if (!isWide) setFiltersOpen(event.currentTarget.open);
+          }}
+          open={isWide || filtersOpen}
+        >
+          <summary className={styles.moreSummary}>
+            <span>Sort and dates</span>
+            <ChevronDown aria-hidden="true" className={styles.moreChevron} size={15} />
+          </summary>
+
+          <div className={styles.moreContent}>
+            <label className={styles.select}>
+              <SlidersHorizontal aria-hidden="true" size={15} />
+              <span className="sr-only">Sort library</span>
+              <select value={state.sort} onChange={(event) => navigate({ sort: event.target.value as LibrarySort, page: 1 })}>
+                {SORTS.map((sort) => <option key={sort.value} value={sort.value}>{sort.label}</option>)}
+              </select>
+            </label>
+
+            <button className={styles.save} onClick={saveFilter} type="button">
+              <Bookmark aria-hidden="true" size={15} />
+              Save filter
+            </button>
+
+            <div className={styles.customDates}>
+              <CalendarDays aria-hidden="true" size={15} />
+              <label>
+                <span className="sr-only">Start date</span>
+                <input max={customEnd || undefined} onChange={(event) => setCustomStart(event.target.value)} type="date" value={customStart} />
+              </label>
+              <span aria-hidden="true">to</span>
+              <label>
+                <span className="sr-only">End date</span>
+                <input min={customStart || undefined} onChange={(event) => setCustomEnd(event.target.value)} type="date" value={customEnd} />
+              </label>
+              <button
+                disabled={!customStart || !customEnd || Boolean(customDateError)}
+                onClick={() => navigate({ period: "custom", start: customStart, end: customEnd, page: 1 })}
+                type="button"
+              >
+                Apply
+              </button>
+            </div>
+          </div>
+        </details>
+
         <span className="sr-only" aria-live="polite">{savedNotice}</span>
+        {customDateError ? <p className={styles.dateError} role="alert">The end date must be on or after the start date.</p> : null}
       </section>
 
       {savedFilters.length ? (
@@ -390,44 +455,6 @@ export function LibraryExplorer({ data, state }: { data: LibraryViewData; state:
           </div>
         </section>
       ) : null}
-
-      <section className="library-period-panel" aria-label="Date range">
-        <div className="library-periods" role="group" aria-label="Quick date ranges">
-          {PERIODS.map((period) => (
-            <button
-              aria-pressed={state.period === period.value}
-              data-active={state.period === period.value || undefined}
-              key={period.value}
-              onClick={() => navigate({ period: period.value, start: "", end: "", page: 1 })}
-              title={period.label}
-              type="button"
-            >
-              {period.short}
-            </button>
-          ))}
-        </div>
-        <div className="library-custom-dates">
-          <CalendarDays aria-hidden="true" size={15} />
-          <label>
-            <span className="sr-only">Start date</span>
-            <input max={customEnd || undefined} onChange={(event) => setCustomStart(event.target.value)} type="date" value={customStart} />
-          </label>
-          <span aria-hidden="true">to</span>
-          <label>
-            <span className="sr-only">End date</span>
-            <input min={customStart || undefined} onChange={(event) => setCustomEnd(event.target.value)} type="date" value={customEnd} />
-          </label>
-          <button
-            disabled={!customStart || !customEnd || Boolean(customDateError)}
-            onClick={() => navigate({ period: "custom", start: customStart, end: customEnd, page: 1 })}
-            type="button"
-          >
-            Apply
-          </button>
-        </div>
-      </section>
-
-      {customDateError ? <p className="library-date-error" role="alert">The end date must be on or after the start date.</p> : null}
 
       <div className="library-layout">
         <section className="library-results surface">
@@ -533,6 +560,16 @@ export function LibraryExplorer({ data, state }: { data: LibraryViewData; state:
           <p className="library-chart-note">Select any bar to inspect that day, month or year.</p>
         </aside>
       </div>
+
+      <details className={styles.countingNote}>
+        <summary>
+          <span>How this is counted</span>
+          <ChevronDown aria-hidden="true" className={styles.moreChevron} size={15} />
+        </summary>
+        <p>
+          Artist counts and order use the same calculation as every other page. Artist totals overlap; overall listening counts each play once. Missing catalogue credits fall back to the recorded artist.
+        </p>
+      </details>
     </div>
   );
 }

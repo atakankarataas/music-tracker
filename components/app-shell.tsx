@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { SearchShortcut } from "@/components/search-shortcut";
 
 import { BrandMark } from "@/components/brand-mark";
@@ -7,6 +10,12 @@ import { NavLinks } from "@/components/nav-links";
 import { NowPlaying } from "@/components/now-playing";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+
+  if (pathname === "/login" || pathname?.startsWith("/login/")) {
+    return <>{children}</>;
+  }
+
   return (
     <div className="app-frame">
       <DataFreshness />

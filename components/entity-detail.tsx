@@ -22,7 +22,7 @@ import {
   type DetailPeriod,
   type DetailRankedItem,
 } from "@/lib/detail-features";
-import { entityHref, formatDate, formatNumber } from "@/lib/format";
+import { entityHref, formatDate, formatNumber, formatRelativeDate } from "@/lib/format";
 
 import styles from "./entity-detail.module.css";
 
@@ -148,7 +148,7 @@ function Milestones({ features }: { features: DetailPageFeatures }) {
             <li key={achievement.count}>
               <span><Check aria-hidden="true" size={13} /></span>
               <div>
-                <strong>{formatNumber(achievement.count)} plays</strong>
+                <strong>{achievement.count === 1 ? "First play" : `${formatNumber(achievement.count)} plays`}</strong>
                 <small>{achievement.date} · {achievement.time}</small>
               </div>
             </li>
@@ -159,7 +159,23 @@ function Milestones({ features }: { features: DetailPageFeatures }) {
   );
 }
 
-function RecentExact({ features }: { features: DetailPageFeatures }) {
+function RecentExact({ features, single }: { features: DetailPageFeatures; single: boolean }) {
+  // One song's page would repeat its own cover and name on every row.
+  if (single && features.recent.length) {
+    return (
+      <Surface>
+        <SectionHeader title="Recent listens" detail="Exact local timestamps · Europe/Istanbul" />
+        <ol className={styles.timeList}>
+          {features.recent.map((play, index) => (
+            <li key={`${play.playedAt}-${index}`}>
+              <time dateTime={play.playedAt}>{exactDateTime.format(new Date(play.playedAt))}</time>
+              <span>{formatRelativeDate(play.playedAt)}</span>
+            </li>
+          ))}
+        </ol>
+      </Surface>
+    );
+  }
   return (
     <Surface>
       <SectionHeader title="Recent listens" detail="Exact local timestamps · Europe/Istanbul" />
@@ -239,6 +255,8 @@ export function EntityDetail({
       <Breadcrumbs data={data} features={features} />
 
       <section className={styles.hero}>
+        {/* The cover again, blurred, so each page takes on its own colour. */}
+        {data.imageUrl ? <div aria-hidden="true" className={styles.backdrop}><Artwork kind="album" size={48} src={data.imageUrl} /></div> : null}
         {/* The 196px hero image is the LCP element on every detail page. */}
         <div className={styles.heroArtwork}><Artwork kind={data.kind} priority size={196} src={data.imageUrl} /></div>
         <div className={styles.heroCopy}>
@@ -327,7 +345,7 @@ export function EntityDetail({
         <Surface>
           <SectionHeader
             title="Complete track list"
-            detail={`${formatNumber(features.albumTracks.length)} tracks · period and lifetime totals`}
+            detail={`${formatNumber(features.albumTracks.length)} ${features.albumTracks.length === 1 ? "track" : "tracks"} · period and lifetime totals`}
           />
           <RankedList items={features.albumTracks} kind="track" period={features.period} showLifetime />
         </Surface>
@@ -346,7 +364,7 @@ export function EntityDetail({
       ) : null}
 
       <div className={styles.lowerGrid}>
-        <RecentExact features={features} />
+        <RecentExact features={features} single={data.kind === "track" || (data.kind === "album" && features.albumTracks.length === 1)} />
         <Milestones features={features} />
       </div>
     </div>

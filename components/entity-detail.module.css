@@ -29,11 +29,35 @@
 }
 
 .hero {
+  position: relative;
+  isolation: isolate;
   min-height: 236px;
   display: flex;
   align-items: end;
   gap: 32px;
   padding: 8px 0 20px;
+}
+
+.backdrop {
+  position: absolute;
+  z-index: -1;
+  inset: -90px -28px 0;
+  overflow: hidden;
+  opacity: 0.32;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(#000 25%, transparent), linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(#000 25%, transparent), linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
+  mask-composite: intersect;
+}
+
+.backdrop :global(.artwork) {
+  width: 100% !important;
+  height: 100% !important;
+  border: 0;
+  border-radius: 0;
+  object-fit: cover;
+  filter: blur(56px) saturate(1.3);
 }
 
 .heroArtwork {
@@ -173,7 +197,7 @@
   min-height: 17px;
   overflow: hidden;
   color: var(--text-quaternary);
-  font-size: 10px;
+  font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -216,7 +240,7 @@
 .trendBadge small {
   grid-column: 2;
   color: var(--text-quaternary);
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .trendBadge[data-direction="up"],
@@ -244,7 +268,7 @@
 .insightCard span,
 .insightCard small {
   color: var(--text-quaternary);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .insightCard strong {
@@ -300,7 +324,7 @@
 
 .rank {
   color: var(--text-quaternary);
-  font-size: 10px;
+  font-size: 11px;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
@@ -335,7 +359,7 @@
 
 .rowCopy a:last-child:not(:first-child) {
   color: var(--text-tertiary);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .rowCopy a:hover {
@@ -348,7 +372,7 @@
   display: grid;
   gap: 3px;
   color: var(--text-quaternary);
-  font-size: 9px;
+  font-size: 11px;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
@@ -360,7 +384,7 @@
 }
 
 .rowCount small {
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .rowCount i {
@@ -418,7 +442,7 @@
 
 .recentCopy a:last-child {
   color: var(--text-tertiary);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .recentCopy a:hover {
@@ -428,7 +452,7 @@
 
 .recentRow time {
   color: var(--text-tertiary);
-  font-size: 9px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -448,7 +472,7 @@
   align-items: center;
   gap: 7px;
   color: var(--text-tertiary);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -469,7 +493,7 @@
 .nextMilestone small,
 .progressLabel {
   color: var(--text-quaternary);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .nextMilestone > i {
@@ -530,7 +554,7 @@
 
 .milestoneList small {
   color: var(--text-quaternary);
-  font-size: 9px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -565,7 +589,7 @@
 .contextSurface span,
 .contextSurface small {
   color: var(--text-quaternary);
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .contextSurface div > a {
@@ -600,36 +624,132 @@
   }
 }
 
+.timeList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.timeList li {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.timeList li + li {
+  border-top: 1px solid color-mix(in oklch, var(--border-subtle) 65%, transparent);
+}
+
+.timeList span {
+  color: var(--text-tertiary);
+  font-size: 12px;
+}
+
 @media (max-width: 620px) {
+  .detailPage {
+    gap: 14px;
+  }
+
   .hero {
     min-height: 0;
-    align-items: start;
-    flex-direction: column;
-    gap: 20px;
-    padding-bottom: 10px;
+    align-items: center;
+    gap: 16px;
+    padding: 4px 0 8px;
+  }
+
+  .backdrop {
+    inset: -70px -16px 0;
   }
 
   .heroArtwork {
-    width: 136px;
-    height: 136px;
+    width: 104px;
+    height: 104px;
+  }
+
+  .heroArtwork :global(.artwork) {
+    border-radius: 12px;
   }
 
   .heroCopy h1 {
-    font-size: 38px;
+    font-size: clamp(22px, 7vw, 30px);
+    line-height: 1.1;
+  }
+
+  .heroLinks {
+    margin-top: 5px;
+    font-size: 13px;
+  }
+
+  .heroMeta {
+    gap: 3px 12px;
+    margin-top: 9px;
   }
 
   .periods {
     width: 100%;
-    overflow-x: auto;
   }
 
   .periods a {
-    min-width: 45px;
-    flex: 1 0 auto;
+    min-width: 0;
+    min-height: 40px;
+    flex: 1;
+    padding: 0 4px;
   }
 
+  .metrics {
+    gap: 8px;
+  }
+
+  .metricCard {
+    min-height: 96px;
+    padding: 13px;
+  }
+
+  .metricCard > strong {
+    display: -webkit-box;
+    font-size: 18px;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  /* Three cards become three lines of one. */
   .insights {
     grid-template-columns: 1fr;
+    gap: 0;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    background: var(--recessed);
+  }
+
+  .insightCard {
+    min-height: 0;
+    grid-template-columns: 1fr auto;
+    gap: 2px 12px;
+    padding: 11px 13px;
+    border: 0;
+    background: none;
+  }
+
+  .insightCard + .insightCard {
+    border-top: 1px solid var(--border-subtle);
+    border-radius: 0;
+  }
+
+  .insightCard strong {
+    font-size: 14px;
+  }
+
+  .insightCard small {
+    grid-column: 1 / -1;
+  }
+
+  .chartSurface {
+    min-height: 0;
   }
 
   .chartHeading {
@@ -642,8 +762,12 @@
   }
 
   .rankedList li {
-    grid-template-columns: 20px 40px minmax(0, 1fr) 86px;
-    gap: 8px;
+    grid-template-columns: 40px minmax(0, 1fr) 78px;
+    gap: 10px;
+  }
+
+  .rank {
+    display: none;
   }
 
   .rowArtwork,
@@ -659,27 +783,9 @@
   .recentRow time {
     grid-column: 2;
   }
-}
-
-@media (max-width: 430px) {
-  .metrics {
-    grid-template-columns: 1fr;
-  }
-
-  .metricCard {
-    min-height: 108px;
-  }
 
   .breadcrumbs a,
   .breadcrumbs span {
     max-width: 105px;
-  }
-
-  .rankedList li {
-    grid-template-columns: 40px minmax(0, 1fr) 78px;
-  }
-
-  .rank {
-    display: none;
   }
 }

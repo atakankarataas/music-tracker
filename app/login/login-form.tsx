@@ -34,9 +34,9 @@ export function LoginForm() {
       }
 
       const data = await res.json().catch(() => null);
-      setError(data?.error ?? "Giriş başarısız.");
+      setError(data?.error ?? "Sign in failed.");
     } catch {
-      setError("Bağlantı hatası. Tekrar deneyin.");
+      setError("Connection error. Try again.");
     } finally {
       setLoading(false);
     }
@@ -44,15 +44,15 @@ export function LoginForm() {
 
   return (
     <form className={styles["login-form"]} onSubmit={handleSubmit}>
-      {error && <p className={styles["error-msg"]}>{error}</p>}
+      {error && <p className={styles["error-msg"]} role="alert">{error}</p>}
 
       <div className={styles.field}>
-        <label htmlFor="login-username">Kullanıcı Adı</label>
+        <label htmlFor="login-username">Username</label>
         <input
           id="login-username"
           name="username"
           type="text"
-          placeholder="kullanıcı adı"
+          placeholder="username"
           autoComplete="username"
           autoCapitalize="off"
           required
@@ -60,7 +60,7 @@ export function LoginForm() {
       </div>
 
       <div className={styles.field}>
-        <label htmlFor="login-password">Şifre</label>
+        <label htmlFor="login-password">Password</label>
         <input
           id="login-password"
           name="password"
@@ -76,7 +76,7 @@ export function LoginForm() {
         type="submit"
         disabled={loading}
       >
-        {loading ? "Giriş yapılıyor..." : "Giriş Yap"}
+        {loading ? "Signing in…" : "Sign in"}
       </button>
     </form>
   );

@@ -1,10 +1,8 @@
 .login-shell {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
+  min-height: 100dvh;
   display: grid;
   place-items: center;
-  padding: 24px;
+  padding: 24px 16px;
   background:
     radial-gradient(circle at 50% 30%, color-mix(in oklch, var(--accent) 6%, transparent), transparent 520px),
     var(--canvas);
@@ -154,4 +152,26 @@
 
 .login-card {
   animation: fadeIn 500ms var(--ease-standard) both;
+}
+
+@media (max-width: 400px) {
+  .login-card {
+    padding: 28px 20px 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-card,
+  .error-msg {
+    animation: none;
+  }
+
+  .field input,
+  .submit-btn {
+    transition: none;
+  }
+
+  .submit-btn:active {
+    transform: none;
+  }
 }
