@@ -40,6 +40,23 @@ def store_plays(cur, plays):
     match = """s.played_at BETWEEN c.played_at - interval '3 seconds' AND c.played_at + interval '3 seconds'
       AND (s.spotify_id = c.spotify_id OR ((s.spotify_id IS NULL OR c.spotify_id IS NULL)
         AND s.track_name = c.track_name AND s.artist_name = c.artist_name))"""
+    # The tracker estimates when a skipped song ended. Move that row to the exact
+    # record so the export completes it instead of adding a second play.
+    cur.execute("""WITH pairs AS (
+        SELECT DISTINCT ON (s.id) s.id,c.played_at,c.spotify_id,
+          abs(extract(epoch FROM s.played_at-c.played_at)) AS distance
+        FROM pg_temp.music_candidates c JOIN public.scrobbles s ON s.ingest_sources=ARRAY['observed']
+          AND c.played_at > s.played_at - s.ms_played * interval '0.5 milliseconds'
+          AND c.played_at < s.played_at + interval '2 minutes'
+          AND (s.spotify_id=c.spotify_id OR (s.track_name=c.track_name AND s.artist_name=c.artist_name))
+        WHERE NOT EXISTS (SELECT 1 FROM public.scrobbles known WHERE known.ingest_sources<>ARRAY['observed']
+          AND known.spotify_id=c.spotify_id
+          AND known.played_at BETWEEN c.played_at - interval '3 seconds' AND c.played_at + interval '3 seconds')
+        ORDER BY s.id,distance
+      ), nearest AS (
+        SELECT DISTINCT ON (played_at,spotify_id) * FROM pairs ORDER BY played_at,spotify_id,distance
+      ) UPDATE public.scrobbles s SET played_at=n.played_at,spotify_id=n.spotify_id,ms_played=NULL,skipped=NULL
+        FROM nearest n WHERE s.id=n.id""")
     cur.execute(f"""UPDATE public.scrobbles s SET
       image_url = COALESCE(s.image_url,c.image_url), album_id = COALESCE(s.album_id,c.album_id),
       artist_id = COALESCE(s.artist_id,c.artist_id), spotify_id = COALESCE(s.spotify_id,c.spotify_id),
@@ -55,4 +72,11 @@ def store_plays(cur, plays):
         c.duration_ms,c.ms_played,c.skipped,c.offline,c.incognito_mode,ARRAY[c.source]
       FROM pg_temp.music_candidates c WHERE NOT EXISTS (SELECT 1 FROM public.scrobbles s WHERE {match})
       ON CONFLICT (played_at, spotify_id) DO NOTHING""")
+    return cur.rowcount
+
+def drop_unconfirmed(cur, start, end):
+    """An export is complete, so an observed play it does not list never counted."""
+    cur.execute("SELECT pg_advisory_xact_lock(734201911)")
+    cur.execute("""DELETE FROM public.scrobbles WHERE ingest_sources=ARRAY['observed']
+      AND played_at BETWEEN %s AND %s""", (start, end))
     return cur.rowcount

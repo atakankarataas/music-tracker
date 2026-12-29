@@ -1,9 +1,10 @@
+import { siteUrl } from "@/lib/site-url";
 import { NextRequest, NextResponse } from "next/server";
 import { COOKIE_NAME } from "@/lib/auth";
 
 export async function POST(request: NextRequest) {
   const response = NextResponse.redirect(
-    new URL("/login", request.url), 303
+    siteUrl("/login", request), 303
   );
 
   response.cookies.set(COOKIE_NAME, "", {

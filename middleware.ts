@@ -1,3 +1,4 @@
+import { siteUrl } from "@/lib/site-url";
 import { NextRequest, NextResponse } from "next/server";
 import { verifyToken, COOKIE_NAME } from "@/lib/auth";
 
@@ -27,7 +28,7 @@ export async function middleware(request: NextRequest) {
   }
 
   // Not authenticated → redirect to login
-  const loginUrl = new URL("/login", request.url);
+  const loginUrl = siteUrl("/login", request);
   if (request.nextUrl.pathname.startsWith("/api/")) {
     return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
   }

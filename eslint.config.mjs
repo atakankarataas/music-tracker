@@ -6,7 +6,7 @@ export default defineConfig([
   ...nextVitals,
   ...nextTs,
   globalIgnores([
-    "supabase/**", "reports/**", ".next/**", "node_modules/**"]),
+    "supabase/**", "server/**", "reports/**", ".next/**", "node_modules/**"]),
   {
     // Node test runner scripts are CommonJS on purpose: they transpile the app's
     // TypeScript in-process, so they cannot themselves be ES modules.

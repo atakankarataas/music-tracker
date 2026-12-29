@@ -10,7 +10,7 @@ if str(ROOT) not in sys.path:
 
 import psycopg2
 from ingest.migrate import load_local_env
-from ingest.storage import store_plays
+from ingest.storage import drop_unconfirmed, parse_time, store_plays
 
 
 def export_play(item):
@@ -41,6 +41,7 @@ def main():
     conn = psycopg2.connect(os.environ['DB_URI'], connect_timeout=15)
     inserted = 0
     failed = []
+    covered = []
     try:
         for path in files:
             try:
@@ -52,11 +53,18 @@ def main():
                     count = store_plays(cur, plays)
                 conn.commit()
                 inserted += count
+                covered += [parse_time(play['played_at']) for play in plays]
                 print(f'{path.name}: {len(plays)} reconciled, {count} inserted')
             except Exception as exc:
                 conn.rollback()
                 failed.append(path.name)
                 print(f'{path.name}: failed ({type(exc).__name__}); rolled back')
+        # Only a fully imported export can say that a play did not happen.
+        if covered and not failed:
+            with conn.cursor() as cur:
+                dropped = drop_unconfirmed(cur, min(covered), max(covered))
+            conn.commit()
+            print(f'Observed plays the export does not confirm: {dropped} removed')
     finally:
         conn.close()
     print(f'Inserted: {inserted}; failed files: {len(failed)}')

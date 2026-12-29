@@ -1,0 +1,85 @@
+# atakan.fm on the own server. Separate from /opt/stack; see README.md.
+# The site is reached only through the Caddy of /opt/stack.
+name: muzik
+
+x-common: &common
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging: { driver: json-file, options: { max-size: 5m, max-file: "3" } }
+
+services:
+  db:
+    <<: *common
+    image: postgres:17-trixie
+    container_name: muzik-db
+    mem_limit: 3g
+    shm_size: 512m
+    environment:
+      POSTGRES_PASSWORD: ${DB_ADMIN_PASSWORD:?}
+      POSTGRES_DB: muzik
+      TZ: Europe/Istanbul
+    command: >
+      postgres -c shared_buffers=768MB -c effective_cache_size=4GB -c work_mem=32MB
+      -c maintenance_work_mem=256MB -c random_page_cost=1.1 -c jit=off
+      -c max_connections=40 -c timezone=UTC -c log_min_duration_statement=1000
+    volumes: ["db:/var/lib/postgresql/data"]
+    networks: [data]            # no host port and no way out
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "muzik"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  tracker:
+    <<: *common
+    build: { context: ./app, dockerfile: server/tracker/Dockerfile }
+    container_name: muzik-tracker
+    mem_limit: 256m
+    environment:
+      DB_URI: postgresql://music_owner:${DB_OWNER_PASSWORD:?}@db:5432/muzik
+      SPOTIFY_CLIENT_ID: ${SPOTIFY_CLIENT_ID:?}
+      SPOTIFY_CLIENT_SECRET: ${SPOTIFY_CLIENT_SECRET:?}
+      SPOTIFY_REFRESH_TOKEN: ${SPOTIFY_REFRESH_TOKEN:?}
+    volumes: ["tracker:/state"]
+    networks: [data, out]
+    depends_on: { db: { condition: service_healthy } }
+
+  web:
+    <<: *common
+    build: { context: ./app, dockerfile: server/web/Dockerfile }
+    container_name: muzik-web
+    mem_limit: 1g
+    environment:
+      TZ: Europe/Istanbul
+      WEB_DB_URI: postgresql://music_web_app:${DB_WEB_PASSWORD:?}@db:5432/muzik?sslmode=disable
+      SITE_USERNAME: ${SITE_USERNAME:?}
+      SITE_PASSWORD: ${SITE_PASSWORD:?}
+      SITE_URL: https://${SITE_HOST:?}
+      SPOTIPY_CLIENT_ID: ${SPOTIFY_CLIENT_ID:?}
+      SPOTIPY_CLIENT_SECRET: ${SPOTIFY_CLIENT_SECRET:?}
+      SPOTIFY_REFRESH_TOKEN: ${SPOTIFY_REFRESH_TOKEN:?}
+      SPOTIFY_WEB_REDIRECT_URI: https://${SITE_HOST:?}/api/spotify/callback
+    networks: [data, out, caddy]
+    depends_on: { db: { condition: service_healthy } }
+
+  # On demand: docker compose run --rm ingest python ingest/import_history.py /export
+  ingest:
+    build: { context: ./app, dockerfile: server/ingest/Dockerfile }
+    profiles: [tools]
+    environment:
+      DB_URI: postgresql://music_owner:${DB_OWNER_PASSWORD:?}@db:5432/muzik
+      SPOTIPY_CLIENT_ID: ${SPOTIFY_CLIENT_ID:?}
+      SPOTIPY_CLIENT_SECRET: ${SPOTIFY_CLIENT_SECRET:?}
+    volumes: ["./export:/export:ro"]
+    networks: [data, out]
+
+volumes:
+  db:
+  tracker:
+
+networks:
+  data: { internal: true }
+  out:
+  caddy:
+    external: true
+    name: media_media

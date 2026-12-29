@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // The own server runs a self-contained build; Vercel makes its own.
+  output: process.env.STANDALONE ? "standalone" : undefined,
   images: {
     // Every artwork URL points at Spotify's own CDN and is already delivered at
     // 300x300, which is larger than any slot in this UI but small enough that

@@ -18,7 +18,8 @@ function createClient() {
   }
 
   return postgres(connectionString, {
-    ssl: "require",
+    // On the own server the database is on a private network inside one machine.
+    ssl: connectionString.includes("sslmode=disable") ? false : "require",
     prepare: false,
     // A single slow page must not hold every other route behind it. Four
     // connections is still deliberately small for Supabase's transaction
