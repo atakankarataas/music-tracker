@@ -1,0 +1,2 @@
+# Installed as /etc/cron.d/muzik by deploy.sh. Times are UTC, after /opt/stack's own backup.
+50 3 * * * root PATH=/usr/sbin:/usr/bin:/sbin:/bin /opt/muzik/backup.sh >> /var/log/muzik-backup.log 2>&1

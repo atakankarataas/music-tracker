@@ -18,7 +18,8 @@ docker compose -f compose.new.yml --profile tools build -q </dev/null
 rm -rf app.old; [ ! -d app ] || mv app app.old
 mv app.new app; rm compose.new.yml
 cp app/server/compose.yml compose.yml
-install -m 700 app/server/backup.sh backup.sh
+install -m 700 app/server/backup.sh app/server/restore-test.sh .
+install -m 644 app/server/muzik.cron /etc/cron.d/muzik
 docker compose run --rm ingest python ingest/migrate.py </dev/null | grep -v '^skip'
 docker compose up -d </dev/null
 for i in $(seq 40); do

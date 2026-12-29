@@ -203,12 +203,12 @@ export async function getAlbumDetail(
       entity.last_play::text,
       (SELECT count(DISTINCT day)::text FROM music_read.mv_music_album_daily
        WHERE ${byId ? sql`album_id = ${value}` : sql`album_name = ${value}`}) AS active_days,
-      COALESCE((SELECT json_agg(item ORDER BY item.plays DESC) FROM (
+      COALESCE((SELECT json_agg(item ORDER BY item.plays DESC, item.name) FROM (
         SELECT track_name AS name, artist_name AS secondary, plays::double precision AS plays,
           image_url AS "imageUrl", spotify_id AS id
         FROM music_read.mv_music_album_track_totals
         WHERE ${byId ? sql`album_id = ${value}` : sql`album_name = ${value}`}
-        ORDER BY plays DESC LIMIT 20
+        ORDER BY plays DESC, name LIMIT 20
       ) item), '[]'::json) AS top_items,
       COALESCE((SELECT json_agg(item ORDER BY item."playedAt" DESC) FROM (
         SELECT track_name AS "trackName", artist_name AS "artistName",
@@ -283,24 +283,24 @@ export async function searchEntities(query: string) {
     }>
   >`
     SELECT
-      COALESCE((SELECT json_agg(item ORDER BY item.plays DESC) FROM (
+      COALESCE((SELECT json_agg(item ORDER BY item.plays DESC, item.name) FROM (
         SELECT artist_name AS name, plays::double precision AS plays,
           image_url AS "imageUrl", artist_id AS id
         FROM music_read.mv_music_artist_totals WHERE artist_name ILIKE ${term}
-        ORDER BY plays DESC LIMIT 10
+        ORDER BY plays DESC, name LIMIT 10
       ) item), '[]'::json) AS artists,
-      COALESCE((SELECT json_agg(item ORDER BY item.plays DESC) FROM (
+      COALESCE((SELECT json_agg(item ORDER BY item.plays DESC, item.name) FROM (
         SELECT track_name AS name, artist_name AS secondary, plays::double precision AS plays,
           image_url AS "imageUrl", spotify_id AS id
         FROM music_read.mv_music_track_totals WHERE track_name ILIKE ${term} OR artist_name ILIKE ${term}
-        ORDER BY plays DESC LIMIT 20
+        ORDER BY plays DESC, name LIMIT 20
       ) item), '[]'::json) AS tracks,
-      COALESCE((SELECT json_agg(item ORDER BY item.plays DESC) FROM (
+      COALESCE((SELECT json_agg(item ORDER BY item.plays DESC, item.name) FROM (
         SELECT album_name AS name, artist_name AS secondary, plays::double precision AS plays,
           image_url AS "imageUrl", album_id AS id
         FROM music_read.mv_music_album_totals
         WHERE album_name ILIKE ${term} OR artist_name ILIKE ${term}
-        ORDER BY plays DESC LIMIT 10
+        ORDER BY plays DESC, name LIMIT 10
       ) item), '[]'::json) AS albums
   `;
 

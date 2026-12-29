@@ -17,6 +17,8 @@ services:
     environment:
       POSTGRES_PASSWORD: ${DB_ADMIN_PASSWORD:?}
       POSTGRES_DB: muzik
+      # Same alphabetical rules as the database this one was copied from.
+      POSTGRES_INITDB_ARGS: --locale-provider=icu --icu-locale=en-US
       TZ: Europe/Istanbul
     command: >
       postgres -c shared_buffers=768MB -c effective_cache_size=4GB -c work_mem=32MB
