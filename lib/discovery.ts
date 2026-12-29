@@ -9,8 +9,7 @@ export async function getSyncStatus() {
       (SELECT max(finished_at) > now() - CASE WHEN (SELECT source FROM public.music_sync_runs ORDER BY started_at DESC LIMIT 1)='supabase_edge' THEN interval '10 minutes' ELSE interval '90 minutes' END FROM public.music_sync_runs
         WHERE status IN ('success','warning')) AS sync_recent,
       (SELECT max(played_at) FROM music_read.scrobbles) AS last_play,
-      (SELECT count(*) FROM music_read.scrobbles) AS total,
-      (SELECT total_plays FROM music_read.mv_music_totals LIMIT 1) AS rollup_total
+      (SELECT count(*) FROM music_read.scrobbles) AS total
   `;
   return row;
 }

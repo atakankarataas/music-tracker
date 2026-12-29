@@ -105,7 +105,7 @@ async function loadHomePeriodData(
         count(*)::bigint AS total_plays,
         count(DISTINCT artist_name)::bigint AS artists,
         count(DISTINCT coalesce(album_id, album_name || E'\x1f' || artist_name))::bigint AS albums,
-        count(DISTINCT coalesce(spotify_id, track_name || E'\x1f' || artist_name))::bigint AS tracks
+        count(DISTINCT song_key)::bigint AS tracks
       FROM filtered
     ),
     archive AS (
@@ -142,7 +142,7 @@ async function loadHomePeriodData(
         max(image_url) FILTER (WHERE image_url IS NOT NULL) AS "imageUrl",
         max(spotify_id) FILTER (WHERE spotify_id IS NOT NULL) AS id
       FROM filtered
-      GROUP BY coalesce(spotify_id,md5(track_name||chr(31)||artist_name))
+      GROUP BY song_key
       ORDER BY plays DESC, name, secondary, id
       LIMIT 20
     ),

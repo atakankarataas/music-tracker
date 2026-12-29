@@ -27,7 +27,11 @@ export function calendarRange(period: CalendarPeriod, start?: string, end?: stri
   };
 }
 
-/** Spotify publishes “mid-November”, not an exact day. This is a model
+/** Dates Spotify has published for a specific year. 2026: 1 January–15 November,
+ * https://newsroom.spotify.com/2026-12-02/wrapped-explained-listening-receipts/ */
+const OFFICIAL_WRAPPED_CUTOFFS: Record<number, string> = { 2026: "11-15" };
+
+/** For every other year Spotify only said “mid-November”. This is a model
  * assumption, never an official cutoff. Keep it out of free-range browsing. */
 export const WRAPPED_CUTOFF = "11-12";
 
@@ -36,7 +40,8 @@ export function wrappedRange(requested?: string, today = localToday()) {
   const latestYear = currentYear;
   const candidate = requested && /^\d{4}$/.test(requested) ? Number(requested) : latestYear;
   const year = candidate >= 2018 && candidate <= latestYear ? candidate : latestYear;
-  const cutoff = `${year}-${WRAPPED_CUTOFF}`;
+  const official = OFFICIAL_WRAPPED_CUTOFFS[year];
+  const cutoff = `${year}-${official ?? WRAPPED_CUTOFF}`;
   return { year, currentYear, latestYear, start: `${year}-01-01`, end: year === currentYear && today < cutoff ? today : cutoff,
-    cutoff, estimated: true as const };
+    cutoff, estimated: !official };
 }

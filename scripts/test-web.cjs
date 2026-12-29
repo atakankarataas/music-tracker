@@ -62,7 +62,9 @@ function load(file) {
   assert.equal(dates.wrappedRange('1820','2026-09-28').year,2026);
   assert.equal(dates.wrappedRange('2099','2026-09-28').year,2026);
   assert.equal(dates.wrappedRange(undefined,'2026-09-28').end,'2026-09-28');
-  assert.equal(dates.wrappedRange('2026','2026-12-31').end,'2026-11-12');
+  assert.equal(dates.wrappedRange('2026','2026-12-31').end,'2026-11-15');
+  assert.equal(dates.wrappedRange('2026','2026-12-31').estimated,false);
+  assert.equal(dates.wrappedRange('2026','2026-11-14').end,'2026-11-14');
   assert.equal(dates.wrappedRange(undefined,'2027-01-01').year,2027);
   assert.equal(dates.wrappedRange(undefined,'2027-01-01').end,'2027-01-01');
   assert.equal(dates.wrappedRange('2018','2026-09-28').year,2018);

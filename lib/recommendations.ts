@@ -63,11 +63,11 @@ export async function getRecommendations(period: RecommendationPeriod, requested
         AND played_at <= now()
       GROUP BY artist_id,artist_name ORDER BY plays DESC,name LIMIT 10
     ), familiar AS (
-      SELECT s.spotify_id AS id, max(s.track_name) AS name, max(s.artist_name) AS artist,
+      SELECT max(s.spotify_id) AS id, max(s.track_name) AS name, max(s.artist_name) AS artist,
         max(s.artist_id) AS "artistId", max(s.image_url) AS "imageUrl",max(s.artist_name) AS seed,
         true AS familiar, 0.1::double precision AS score
       FROM music_read.scrobbles s JOIN seeds ON seeds.id=s.artist_id
-      WHERE s.spotify_id IS NOT NULL GROUP BY s.spotify_id
+      WHERE s.spotify_id IS NOT NULL GROUP BY s.song_key
       HAVING count(*) BETWEEN 1 AND 3 AND max(s.played_at) < now()-interval '30 days'
       ORDER BY max(s.played_at) DESC LIMIT 50
     )

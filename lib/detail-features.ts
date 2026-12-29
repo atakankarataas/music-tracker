@@ -3,6 +3,7 @@ import "server-only";
 import { getEntityLegacyFeatures, type EntityLegacyFeatures, type LegacyEntityKind } from "@/lib/legacy-features";
 import { sql } from "@/lib/db";
 import type { ChartPoint } from "@/lib/data";
+import { songPredicate } from "@/lib/song-identity";
 
 import { DISPLAY_TIME_ZONE } from "@/lib/periods";
 
@@ -246,7 +247,7 @@ async function loadDetailPeriodFeatures(
       : sql`artist_name = ${cleanValue}`
     : kind === "album"
       ? byId ? sql`album_id = ${cleanValue}` : sql`album_name = ${cleanValue}`
-      : byId ? sql`spotify_id = ${cleanValue}` : sql`track_name = ${cleanValue}`;
+      : songPredicate(cleanValue, byId);
   const periodDays = period === "all" ? 0 : PERIOD_DAYS[period];
   const comparisonDays = period === "all" ? 90 : periodDays;
   const chartMode: "day" | "month" = period === "all" || periodDays > 90 ? "month" : "day";
@@ -288,7 +289,7 @@ async function loadDetailPeriodFeatures(
         played_at,
         played_at AT TIME ZONE ${DISPLAY_TIME_ZONE} AS local_at,
         (played_at AT TIME ZONE ${DISPLAY_TIME_ZONE})::date AS local_day,
-        COALESCE(spotify_id, md5(track_name || E'\\x1f' || artist_name)) AS track_key,
+        song_key AS track_key,
         CASE WHEN album_name IS NULL THEN NULL
           ELSE COALESCE(album_id, md5(album_name || E'\\x1f' || artist_name))
         END AS album_key

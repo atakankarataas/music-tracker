@@ -2,6 +2,7 @@ import "server-only";
 
 
 import { sql } from "@/lib/db";
+import { songKeyPredicate, songPredicate } from "@/lib/song-identity";
 
 export type EntityItem = {
   name: string;
@@ -162,7 +163,7 @@ export async function getArtistDetail(name: string): Promise<DetailData | null> 
       coalesce((SELECT json_agg(item ORDER BY item.plays DESC,item.name) FROM (
         SELECT max(track_name) AS name, max(artist_name) AS secondary,count(*)::int AS plays,
           max(image_url) AS "imageUrl",max(spotify_id) AS id FROM filtered
-        GROUP BY coalesce(spotify_id,md5(track_name||chr(31)||artist_name)) ORDER BY plays DESC,name LIMIT 10
+        GROUP BY song_key ORDER BY plays DESC,name LIMIT 10
       ) item),'[]'::json) AS top_items,
       coalesce((SELECT json_agg(item ORDER BY item."playedAt" DESC) FROM (
         SELECT track_name AS "trackName",artist_name AS "artistName",played_at::text AS "playedAt",
@@ -234,7 +235,7 @@ export async function getTrackDetail(
   const [row] = await sql<DetailRow[]>`
     WITH candidates AS (
       SELECT * FROM music_read.mv_music_track_totals
-      WHERE ${byId ? sql`spotify_id = ${value}` : sql`track_name = ${value}`}
+      WHERE ${songKeyPredicate(value, byId)}
     ),
     entity AS (
       SELECT max(track_name) AS track_name, max(artist_name) AS artist_name,
@@ -250,18 +251,18 @@ export async function getTrackDetail(
       entity.first_play::text,
       entity.last_play::text,
       (SELECT count(DISTINCT day)::text FROM music_read.mv_music_track_daily
-       WHERE ${byId ? sql`spotify_id = ${value}` : sql`track_name = ${value}`}) AS active_days,
+       WHERE ${songKeyPredicate(value, byId)}) AS active_days,
       '[]'::json AS top_items,
       COALESCE((SELECT json_agg(item ORDER BY item."playedAt" DESC) FROM (
         SELECT track_name AS "trackName", artist_name AS "artistName",
           played_at::text AS "playedAt", image_url AS "imageUrl", spotify_id AS "spotifyId"
         FROM music_read.scrobbles
-        WHERE ${byId ? sql`spotify_id = ${value}` : sql`track_name = ${value}`}
+        WHERE ${songPredicate(value, byId)}
         ORDER BY played_at DESC LIMIT 12
       ) item), '[]'::json) AS recent,
       COALESCE((SELECT json_agg(json_build_object('label', to_char(day, 'DD Mon'), 'value', plays) ORDER BY day) FROM (
         SELECT day, sum(plays)::int AS plays FROM music_read.mv_music_track_daily
-        WHERE ${byId ? sql`spotify_id = ${value}` : sql`track_name = ${value}`}
+        WHERE ${songKeyPredicate(value, byId)}
           AND day >= (now() AT TIME ZONE 'Europe/Istanbul')::date - 29
         GROUP BY day
       ) chart), '[]'::json) AS daily

@@ -11,7 +11,7 @@ export default async function SyncPage() {
       <StatTile label="Last successful sync" value={data.last_success?formatRelativeDate(data.last_success):"Waiting for first run"} />
       <StatTile label="Last listen" value={data.last_play?formatRelativeDate(data.last_play):"No plays yet"} />
       <StatTile label="Recorded plays" value={formatNumber(data.total)} />
-      <StatTile label="Summary refresh" value={Number(data.total)===Number(data.rollup_total)?"Up to date":"Refreshing"} />
+      <StatTile label="Tracker" value={data.sync_recent===true&&data.latest?.status!=="failed"?"Running":"Needs attention"} />
     </section>
     <Surface><SectionHeader title="Recent tracker runs" />
       <p>{data.latest?.source === "supabase_edge" ? "Supabase checks for new plays every two minutes and makes a deeper scan daily." : "GitHub is the current provider while the Supabase tracker is prepared."} Spotify may expose only the latest 50 plays; a successful run confirms those records were saved, not that all earlier or offline plays were available. Importing an Extended Streaming History export reconciles older gaps.</p>

@@ -9,7 +9,11 @@ export const runtime = "nodejs";
 // The tracker can fail for hours while `SELECT 1` keeps answering, so the probe
 // also reports when the last run finished and when the last play landed. Those
 // are deliberately separate: a quiet listening day is not a broken tracker.
-export async function GET() {
+//
+// Uptime monitors treat any 2xx as healthy, 207 included. `?strict=1` answers 503
+// while the tracker is stale, so an ordinary monitor can raise the alert.
+export async function GET(request: Request) {
+  const strict = new URL(request.url).searchParams.get("strict") === "1";
   const startedAt = performance.now();
 
   try {
@@ -52,7 +56,7 @@ export async function GET() {
         databaseRttMs: Number((performance.now() - startedAt).toFixed(1)),
         timestamp: new Date().toISOString(),
       },
-      { status: trackerHealthy ? 200 : 207, headers: { "Cache-Control": "no-store" } },
+      { status: trackerHealthy ? 200 : strict ? 503 : 207, headers: { "Cache-Control": "no-store" } },
     );
   } catch {
     return Response.json(

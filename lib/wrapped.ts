@@ -22,7 +22,7 @@ export type WrappedData = {
 export async function loadWrappedData(start: string, end: string): Promise<WrappedData> {
   const [row] = await sql<WrappedData[]>`
     WITH plays AS MATERIALIZED (
-      SELECT spotify_id, artist_name, track_name, album_name, album_id, image_url,
+      SELECT song_key, spotify_id, artist_name, track_name, album_name, album_id, image_url,
         played_at AT TIME ZONE 'Europe/Istanbul' AS local_time
       FROM music_read.scrobbles
       WHERE played_at >= ${start}::date::timestamp AT TIME ZONE 'Europe/Istanbul'
@@ -30,7 +30,7 @@ export async function loadWrappedData(start: string, end: string): Promise<Wrapp
         ${wrappedEligibility()}
     ), track_plays AS MATERIALIZED (
       SELECT max(spotify_id) AS spotify_id, max(artist_name) AS artist_name, max(track_name) AS track_name, count(*)::int AS n, max(image_url) AS image_url
-      FROM plays GROUP BY coalesce(spotify_id,md5(track_name||chr(31)||artist_name))
+      FROM plays GROUP BY song_key
     ), artists AS MATERIALIZED (
       SELECT artist_name AS name, sum(play_weight)::double precision AS plays,
         max(artist_id) AS id,max(image_url) AS "imageUrl"
@@ -73,7 +73,7 @@ export async function loadWrappedData(start: string, end: string): Promise<Wrapp
     SELECT (SELECT first_play::text FROM music_read.mv_music_totals LIMIT 1) AS "archiveFirstPlay",
       (SELECT count(*)::int FROM plays) AS "totalPlays",
       (SELECT count(*)::int FROM artists) AS artists,
-      (SELECT count(DISTINCT coalesce(spotify_id, track_name || chr(31) || artist_name))::int FROM track_plays) AS tracks,
+      (SELECT count(*)::int FROM track_plays) AS tracks,
       coalesce((SELECT json_agg(artist_rank ORDER BY plays DESC,name) FROM artist_rank),'[]'::json) AS "topArtists",
       coalesce((SELECT json_agg(album_rank ORDER BY plays DESC,name,secondary,id) FROM album_rank),'[]'::json) AS "topAlbums",
       coalesce((SELECT json_agg(track_rank ORDER BY plays DESC,name,secondary,id) FROM track_rank),'[]'::json) AS "topTracks",

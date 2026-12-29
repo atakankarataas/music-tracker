@@ -39,7 +39,8 @@ Module._load = (request, ...rest) => {
   assert.equal(features.lifetimePlays,expected.plays);
   assert.equal(features.periodPlays,expected.plays);
   const track=features.topTracks[0];
-  const [trackCount]=await sql`SELECT count(*)::int AS n FROM music_read.scrobbles WHERE spotify_id=${track.id}`;
+  const [trackCount]=await sql`SELECT count(*)::int AS n FROM music_read.scrobbles
+    WHERE song_key=(SELECT song_key FROM music_read.scrobbles WHERE spotify_id=${track.id} LIMIT 1)`;
   assert.equal(track.plays,trackCount.n);
   assert.ok(features.topItemShare<=100);
   const search=await searchEntities(artist);

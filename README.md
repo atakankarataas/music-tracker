@@ -232,12 +232,13 @@ and skipped plays at export timestamps. Raw records stay untouched.
 `ranking=wrapped` is date-range context only, not a different metric. Live views
 avoid duplicating materialized storage and independently stale snapshots.
 Analytics reads are uncached; only recommendation catalogue data is cached.
-Track and album lists group by Spotify ID when available, so renamed titles do
-not split the total shown on the linked detail page. Song counts always count
+Songs group by `song_key` (migration `0019`): the same title and the same credited
+artists are one song across singles, albums and soundtracks. Remixes, live versions
+and edits stay separate. Albums group by Spotify ID. Song counts always count
 each eligible event once, including on artist pages and in artist filters.
 
-The 1 January–12 November window is an estimate of Spotify's published
-"mid-November" cutoff. Taste Profile exclusions and historical billing roles are
+Wrapped 2026 uses the dates Spotify published, 1 January–15 November. Earlier years
+use 12 November, an estimate of its "mid-November" cutoff. Taste Profile exclusions and historical billing roles are
 unavailable. Album lists still show eligible recorded plays, since Spotify's
 album scoring formula is not public. No live polling observer has been added.
 

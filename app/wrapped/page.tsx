@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Wrapped" };
 export default async function WrappedPage({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
   const { year: requested } = await searchParams;
-  const { year, start, end, latestYear, cutoff } = wrappedRange(requested);
+  const { year, start, end, latestYear, cutoff, estimated } = wrappedRange(requested);
   const data = await getWrappedData(start, end);
   const topArtists = data.topArtists;
   const artistCount = data.artists;
@@ -47,6 +47,6 @@ export default async function WrappedPage({ searchParams }: { searchParams: Prom
         <EntityList items={data.topAlbums.slice(0, 10)} kind="album" />
       </Surface>
     </div>
-    <p className="feature-footnote">The 12 November cutoff is an estimate; Spotify publishes only “mid-November”. Albums are ranked by plays. <Link href={`/?period=custom&start=${start}&end=${year}-12-31`}>Browse any date range ↗</Link></p>
+    <p className="feature-footnote">{estimated ? "The 12 November cutoff is an estimate; Spotify said only “mid-November” for this year." : `Uses the dates Spotify published for ${year}: 1 January to ${formatDate(cutoff)}.`} Albums are ranked by plays, while Spotify also weighs how much of the album you heard, so that list can differ. <Link href={`/?period=custom&start=${start}&end=${year}-12-31`}>Browse any date range ↗</Link></p>
   </div>;
 }

@@ -33,7 +33,7 @@ export async function getListeningPatterns(start: string | null, end: string, wr
         count(*)::int AS value FROM plays GROUP BY 1
     )
     SELECT count(*)::int AS total, (SELECT count(DISTINCT artist_name)::int FROM credited) AS artists,
-      count(DISTINCT coalesce(spotify_id,track_name||' / '||artist_name))::int AS tracks,
+      count(DISTINCT song_key)::int AS tracks,
       (SELECT count(*)::int FROM days) AS active_days,
       coalesce((SELECT max(length)::int FROM (SELECT count(*) AS length FROM islands GROUP BY island) streaks),0) AS longest_streak,
       (SELECT count(*)::int FROM first_artists WHERE (${start}::date IS NULL OR first_play >= ${start}::date::timestamp AT TIME ZONE 'Europe/Istanbul')

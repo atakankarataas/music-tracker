@@ -4,6 +4,7 @@ import "server-only";
 import { sql } from "@/lib/db";
 
 import { DISPLAY_TIME_ZONE, PERIOD_DAYS } from "@/lib/periods";
+import { songPredicate } from "@/lib/song-identity";
 import { wrappedEligibility, wrappedCreditWeight } from "@/lib/wrapped-policy";
 
 export type MonthComparison = {
@@ -129,6 +130,7 @@ async function loadLegacyHomeFeatures(
         ), 0)::int AS current_count,
         COALESCE(sum(plays) FILTER (
           WHERE day >= month_bounds.previous_start
+            AND day < month_bounds.current_start
             AND day <= month_bounds.previous_start + month_bounds.days_elapsed
         ), 0)::int AS previous_count
       FROM music_read.mv_music_daily_counts
@@ -213,7 +215,7 @@ async function loadLegacyHomeFeatures(
       -- Only a fifth of the archive carries enrichment metadata, so the panels
       -- must be able to say what they are actually describing.
       SELECT
-        count(*) FILTER (WHERE artist_genres IS NOT NULL)::int AS genre_plays,
+        count(*) FILTER (WHERE cardinality(artist_genres) > 0)::int AS genre_plays,
         count(*) FILTER (
           WHERE nullif(btrim(mood_label), '') IS NOT NULL AND mood_label <> 'Mixed'
         )::int AS mood_plays
@@ -456,7 +458,7 @@ export async function getEntityLegacyFeatures(
       : sql`artist_name = ${cleanValue}`
     : kind === "album"
       ? byId ? sql`album_id = ${cleanValue}` : sql`album_name = ${cleanValue}`
-      : byId ? sql`spotify_id = ${cleanValue}` : sql`track_name = ${cleanValue}`;
+      : songPredicate(cleanValue, byId);
   const goals = MILESTONE_GOALS[kind];
 
   const [row] = await sql<EntityFeaturesRow[]>`
@@ -1065,7 +1067,7 @@ async function getLibraryPage(
             max(played_at) AS last_play
           FROM ${filter?.type === "artist" ? sql`music_read.artist_plays` : sql`music_read.scrobbles`} scrobbles
           WHERE true ${datePredicate} ${filterPredicate} ${searchPredicate}
-          GROUP BY coalesce(spotify_id,md5(track_name||chr(31)||artist_name))
+          GROUP BY song_key
         ),
         ranked AS (
           SELECT *,
@@ -1237,7 +1239,7 @@ async function getLibraryRelated(
         max(image_url) FILTER (WHERE image_url IS NOT NULL) AS image_url,
         max(spotify_id) FILTER (WHERE spotify_id IS NOT NULL) AS entity_id
       FROM filtered
-      GROUP BY COALESCE(spotify_id, md5(track_name || E'\x1f' || artist_name))
+      GROUP BY song_key
       ORDER BY count DESC, title
       LIMIT 10
     )
@@ -1246,7 +1248,7 @@ async function getLibraryRelated(
       count(*)::text AS event_count,
       max(image_url) FILTER (WHERE image_url IS NOT NULL) AS image_url,
       max(artist_name) AS artist_name,
-      count(DISTINCT track_name)::text AS track_count,
+      count(DISTINCT song_key)::text AS track_count,
       CASE WHEN ${filter.type} = 'artist' THEN COALESCE((
         SELECT json_agg(json_build_object(
           'title', title, 'count', count, 'imageUrl', image_url, 'id', entity_id
