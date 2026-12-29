@@ -37,6 +37,8 @@ def store_plays(cur, plays):
     cur.execute("TRUNCATE pg_temp.music_candidates")
     execute_values(cur, 'INSERT INTO pg_temp.music_candidates VALUES %s',
                    [tuple(p.get(k) for k in COLUMNS) for p in plays], page_size=1000)
+    # Without row counts the planner may compare every play with every candidate.
+    cur.execute("ANALYZE pg_temp.music_candidates")
     match = """s.played_at BETWEEN c.played_at - interval '3 seconds' AND c.played_at + interval '3 seconds'
       AND (s.spotify_id = c.spotify_id OR ((s.spotify_id IS NULL OR c.spotify_id IS NULL)
         AND s.track_name = c.track_name AND s.artist_name = c.artist_name))"""
