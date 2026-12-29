@@ -71,6 +71,12 @@ kept out of the repository, so pass its location:
 python3 ingest/import_history.py ~/Downloads/my_spotify_data
 ```
 
+## Own server
+
+The tracker, site and database also run together on an own server. Setup, publishing,
+exports, backups and restore are in [server/README.md](server/README.md). The sections
+below describe the Vercel and Supabase setup.
+
 ## Deployment
 
 Vercel functions are pinned to Tokyo (`hnd1`) in `vercel.json` to match the

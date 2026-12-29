@@ -28,6 +28,6 @@ for i in $(seq 40); do
 done
 docker ps --filter name=muzik- --format '{{.Names}}: {{.Status}}'
 [ "$s" = healthy ] || { echo "Not healthy yet"; exit 1; }
-echo "$REV" > deployed; docker image prune -f >/dev/null
+echo "$REV" > deployed; docker image prune -f --filter label=com.docker.compose.project=muzik >/dev/null
 echo "Deployed $REV"
 REMOTE
