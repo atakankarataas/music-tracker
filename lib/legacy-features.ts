@@ -122,6 +122,17 @@ async function loadLegacyHomeFeatures(
         (value::date - date_trunc('month', value)::date)::int AS days_elapsed
       FROM local_now
     ),
+    recent_days AS MATERIALIZED (
+      -- Only the days shown below, so the played_at index is used instead of
+      -- counting the whole archive for each panel.
+      SELECT (played_at AT TIME ZONE ${DISPLAY_TIME_ZONE})::date AS day, sum(play_weight)::int AS plays
+      FROM music_read.scrobbles
+      WHERE played_at >= (
+        SELECT least(previous_start, today - (${heatmapDays}::int - 1))::timestamp AT TIME ZONE ${DISPLAY_TIME_ZONE}
+        FROM month_bounds
+      )
+      GROUP BY 1
+    ),
     month_counts AS (
       SELECT
         COALESCE(sum(plays) FILTER (
@@ -133,10 +144,19 @@ async function loadLegacyHomeFeatures(
             AND day < month_bounds.current_start
             AND day <= month_bounds.previous_start + month_bounds.days_elapsed
         ), 0)::int AS previous_count
-      FROM music_read.mv_music_daily_counts
+      FROM recent_days
       CROSS JOIN month_bounds
       WHERE day >= month_bounds.previous_start
         AND day <= month_bounds.today
+    ),
+    anniversaries AS (
+      -- Today's date in each earlier year. On 29 February the subtraction lands
+      -- on the 28th for ordinary years, which is not the same day: skip those.
+      SELECT ago AS years_ago, (month_bounds.today - make_interval(years => ago))::date AS day
+      FROM month_bounds, generate_series(1, extract(year FROM month_bounds.today)::int - (
+        SELECT extract(year FROM min(played_at) AT TIME ZONE ${DISPLAY_TIME_ZONE})::int FROM music_read.scrobbles
+      )) AS ago
+      WHERE extract(day FROM month_bounds.today - make_interval(years => ago)) = extract(day FROM month_bounds.today)
     ),
     anniversary_matches AS (
       SELECT
@@ -145,18 +165,14 @@ async function loadLegacyHomeFeatures(
         scrobbles.image_url,
         scrobbles.spotify_id,
         scrobbles.played_at,
-        (
-          extract(year FROM local_now.value)::int -
-          extract(year FROM scrobbles.played_at AT TIME ZONE ${DISPLAY_TIME_ZONE})::int
-        ) AS years_ago
-      FROM music_read.scrobbles
-      CROSS JOIN local_now
-      WHERE extract(month FROM scrobbles.played_at AT TIME ZONE ${DISPLAY_TIME_ZONE}) =
-              extract(month FROM local_now.value)
-        AND extract(day FROM scrobbles.played_at AT TIME ZONE ${DISPLAY_TIME_ZONE}) =
-            extract(day FROM local_now.value)
-        AND extract(year FROM scrobbles.played_at AT TIME ZONE ${DISPLAY_TIME_ZONE}) <
-            extract(year FROM local_now.value)
+        anniversaries.years_ago
+      FROM anniversaries
+      CROSS JOIN LATERAL (
+        SELECT * FROM music_read.scrobbles
+        WHERE played_at >= anniversaries.day::timestamp AT TIME ZONE ${DISPLAY_TIME_ZONE}
+          AND played_at < (anniversaries.day + 1)::timestamp AT TIME ZONE ${DISPLAY_TIME_ZONE}
+        ORDER BY played_at DESC LIMIT ${anniversaryLimit}
+      ) scrobbles
     ),
     anniversary_plays AS (
       -- Take one play from each year before taking a second from any of them.
@@ -187,22 +203,26 @@ async function loadLegacyHomeFeatures(
         heatmap_days.day,
         COALESCE(daily.plays, 0)::int AS count
       FROM heatmap_days
-      LEFT JOIN music_read.mv_music_daily_counts daily USING (day)
+      LEFT JOIN recent_days daily USING (day)
+    ),
+    tags AS MATERIALIZED (
+      -- One pass over the archive feeds all three tag queries below.
+      SELECT artist_genres, nullif(btrim(mood_label), '') AS mood_label, count(*)::int AS n
+      FROM music_read.scrobbles GROUP BY 1, 2
     ),
     top_genres AS (
-      SELECT genre AS name, count(*)::int AS count
-      FROM music_read.scrobbles
-      CROSS JOIN LATERAL unnest(scrobbles.artist_genres) AS genre
-      WHERE scrobbles.artist_genres IS NOT NULL
-        AND nullif(btrim(genre), '') IS NOT NULL
+      SELECT genre AS name, sum(n)::int AS count
+      FROM tags
+      CROSS JOIN LATERAL unnest(tags.artist_genres) AS genre
+      WHERE nullif(btrim(genre), '') IS NOT NULL
       GROUP BY genre
       ORDER BY count DESC, genre ASC
       LIMIT ${tagLimit}
     ),
     top_moods AS (
-      SELECT mood_label AS name, count(*)::int AS count
-      FROM music_read.scrobbles
-      WHERE nullif(btrim(mood_label), '') IS NOT NULL
+      SELECT mood_label AS name, sum(n)::int AS count
+      FROM tags
+      WHERE mood_label IS NOT NULL
         -- "Mixed" is what infer_mood() returns when none of its keywords match,
         -- so it is a fallthrough rather than a mood. It accounted for 76% of
         -- every tagged play and flattened the panel into a single bar.
@@ -212,14 +232,12 @@ async function loadLegacyHomeFeatures(
       LIMIT ${tagLimit}
     ),
     tag_coverage AS (
-      -- Only a fifth of the archive carries enrichment metadata, so the panels
+      -- Only part of the archive carries enrichment metadata, so the panels
       -- must be able to say what they are actually describing.
       SELECT
-        count(*) FILTER (WHERE cardinality(artist_genres) > 0)::int AS genre_plays,
-        count(*) FILTER (
-          WHERE nullif(btrim(mood_label), '') IS NOT NULL AND mood_label <> 'Mixed'
-        )::int AS mood_plays
-      FROM music_read.scrobbles
+        COALESCE(sum(n) FILTER (WHERE cardinality(artist_genres) > 0), 0)::int AS genre_plays,
+        COALESCE(sum(n) FILTER (WHERE mood_label <> 'Mixed'), 0)::int AS mood_plays
+      FROM tags
     )
     SELECT
       month_counts.current_count,

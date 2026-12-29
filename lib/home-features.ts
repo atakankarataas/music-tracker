@@ -77,12 +77,16 @@ async function loadHomePeriodData(
       : sql`to_char(bucket, 'YYYY')`;
 
 
+  const dateRange = period === "all" ? sql`true` : sql`
+    s.played_at >= ${customStart}::date::timestamp AT TIME ZONE 'Europe/Istanbul'
+    AND s.played_at < (${customEnd}::date + 1)::timestamp AT TIME ZONE 'Europe/Istanbul'`;
+
   const [row] = await sql<HomePeriodRow[]>`
     WITH bounds AS (
       SELECT
         CASE
           WHEN ${period} = 'all' THEN COALESCE(
-            (SELECT min((played_at AT TIME ZONE 'Europe/Istanbul')::date) FROM music_read.scrobbles),
+            (SELECT (min(played_at) AT TIME ZONE 'Europe/Istanbul')::date FROM music_read.scrobbles),
             (now() AT TIME ZONE 'Europe/Istanbul')::date
           )
           ELSE ${customStart}::date
@@ -92,59 +96,70 @@ async function loadHomePeriodData(
           ELSE (now() AT TIME ZONE 'Europe/Istanbul')::date
         END AS end_day
     ),
-    filtered AS MATERIALIZED (
+    -- Read twice, each time for a few columns. Materializing it instead wrote
+    -- every column of the whole archive to disk for "All time".
+    filtered AS NOT MATERIALIZED (
       SELECT s.*
       FROM music_read.scrobbles s
-      CROSS JOIN bounds
-      WHERE s.played_at >= bounds.start_day::timestamp AT TIME ZONE 'Europe/Istanbul'
-        AND s.played_at < (bounds.end_day + 1)::timestamp AT TIME ZONE 'Europe/Istanbul'
+      WHERE ${dateRange}
         AND (${!wrapped} OR ((s.ms_played IS NULL OR s.ms_played > 30000) AND s.incognito_mode IS NOT TRUE))
     ),
+    -- Reduce 150,000 plays to one row per track release first. Every ranking
+    -- and total below then works on those rows, not on the plays again.
+    releases AS MATERIALIZED (
+      SELECT song_key, spotify_id COLLATE "C" AS spotify_id, artist_name COLLATE "C" AS artist_key,
+        CASE WHEN album_name IS NOT NULL
+          THEN coalesce(album_id,md5(album_name||chr(31)||artist_name)) END COLLATE "C" AS album_key,
+        max(track_name) AS track_name, max(artist_name) AS artist_name, max(artist_id) AS artist_id,
+        max(album_name) AS album_name, max(album_id) AS album_id, max(image_url) AS image_url,
+        count(*)::int AS n
+      FROM filtered GROUP BY 1,2,3,4
+    ),
+    songs AS MATERIALIZED (
+      SELECT song_key, max(track_name) AS name, max(artist_name) AS secondary, sum(n)::int AS plays,
+        max(image_url) AS "imageUrl", max(spotify_id COLLATE "default") AS id
+      FROM releases GROUP BY song_key
+    ),
+    album_groups AS MATERIALIZED (
+      SELECT album_key, max(album_name) AS name, max(artist_name) AS secondary, sum(n)::int AS plays,
+        max(image_url) AS "imageUrl", max(album_id) AS id
+      FROM releases WHERE album_key IS NOT NULL GROUP BY album_key
+    ),
+    artist_groups AS MATERIALIZED (
+      SELECT coalesce(c.artist_name,r.artist_name) COLLATE "C" AS name_key,
+        max(coalesce(c.artist_name,r.artist_name)) AS name,
+        sum(r.n*music_read.artist_credit_weight(c.position::smallint))::double precision AS plays,
+        max(r.image_url) AS "imageUrl", max(coalesce(c.artist_id,r.artist_id)) AS id
+      FROM releases r
+      LEFT JOIN (
+        SELECT spotify_id,artist_id,max(artist_name) AS artist_name,min(position) AS position
+        FROM public.music_track_artists GROUP BY spotify_id,artist_id
+      ) c ON c.spotify_id=r.spotify_id
+      GROUP BY 1
+    ),
     totals AS (
-      SELECT
-        count(*)::bigint AS total_plays,
-        count(DISTINCT artist_name)::bigint AS artists,
-        count(DISTINCT coalesce(album_id, album_name || E'\x1f' || artist_name))::bigint AS albums,
-        count(DISTINCT song_key)::bigint AS tracks
-      FROM filtered
+      SELECT (SELECT coalesce(sum(n),0)::bigint FROM releases) AS total_plays,
+        (SELECT count(*)::bigint FROM artist_groups) AS artists,
+        (SELECT count(*)::bigint FROM album_groups) AS albums,
+        (SELECT count(*)::bigint FROM songs) AS tracks
     ),
     archive AS (
       -- The archive-wide headline uses the same live eligibility view as the
       -- selected period, without an independently stale rollup snapshot.
-      SELECT total_plays::bigint AS total_plays, first_play
-      FROM music_read.mv_music_totals
-    ),
-    artist_credits AS (
-      SELECT coalesce(c.artist_name,s.artist_name) AS name, s.image_url,
-        coalesce(c.artist_id,s.artist_id) AS id, music_read.artist_credit_weight(c.position::smallint) AS credit_weight
-      FROM filtered s
-      LEFT JOIN (
-        SELECT spotify_id,artist_id,max(artist_name) AS artist_name,min(position) AS position
-        FROM public.music_track_artists GROUP BY spotify_id,artist_id
-      ) c ON c.spotify_id=s.spotify_id
+      SELECT CASE WHEN ${period} = 'all' THEN (SELECT total_plays FROM totals)
+          ELSE (SELECT count(*)::bigint FROM music_read.scrobbles) END AS total_plays,
+        (SELECT min(played_at) FROM music_read.scrobbles) AS first_play
     ),
     artist_rank AS (
-      SELECT name, sum(credit_weight)::double precision AS plays, max(image_url) AS "imageUrl", max(id) AS id
-      FROM artist_credits GROUP BY name ORDER BY sum(credit_weight) DESC,name LIMIT 5
+      SELECT name, plays, "imageUrl", id FROM artist_groups ORDER BY plays DESC,name LIMIT 5
     ),
     album_rank AS (
-      SELECT max(album_name) AS name, max(artist_name) AS secondary, count(*)::int AS plays,
-        max(image_url) FILTER (WHERE image_url IS NOT NULL) AS "imageUrl",
-        max(album_id) FILTER (WHERE album_id IS NOT NULL) AS id
-      FROM filtered
-      WHERE album_name IS NOT NULL
-      GROUP BY coalesce(album_id,md5(album_name||chr(31)||artist_name))
-      ORDER BY plays DESC, name, secondary, id
-      LIMIT 20
+      SELECT name, secondary, plays, "imageUrl", id FROM album_groups
+      ORDER BY plays DESC, name, secondary, id LIMIT 20
     ),
     track_rank AS (
-      SELECT max(track_name) AS name, max(artist_name) AS secondary, count(*)::int AS plays,
-        max(image_url) FILTER (WHERE image_url IS NOT NULL) AS "imageUrl",
-        max(spotify_id) FILTER (WHERE spotify_id IS NOT NULL) AS id
-      FROM filtered
-      GROUP BY song_key
-      ORDER BY plays DESC, name, secondary, id
-      LIMIT 20
+      SELECT name, secondary, plays, "imageUrl", id FROM songs
+      ORDER BY plays DESC, name, secondary, id LIMIT 20
     ),
     activity_counts AS (
       SELECT ${bucket} AS bucket, count(*)::int AS value
@@ -164,7 +179,7 @@ async function loadHomePeriodData(
       archive.total_plays::text AS archive_total_plays,
       archive.first_play::text AS archive_first_play,
       totals.total_plays::text,
-      (SELECT count(DISTINCT name)::text FROM artist_credits) AS artists,
+      totals.artists::text,
       totals.albums::text,
       totals.tracks::text,
       COALESCE((SELECT json_agg(artist_rank ORDER BY plays DESC, name) FROM artist_rank), '[]'::json) AS top_artists,

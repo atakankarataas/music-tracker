@@ -6,7 +6,7 @@ A private, server-rendered view of a Spotify listening archive. A Supabase Edge 
 
 - The production tracker runs as `supabase/functions/spotify-sync` every two minutes through Supabase Cron, with a daily recovery scan. Scheduled calls were verified on 14 October 2026 before removing the GitHub tracker schedule. At the owner's request, GitHub Actions was then disabled for this repository, including CI, manual tracker runs and metadata enrichment. Workflow files remain for reference; re-enable repository Actions before using them. The same track/time matching is used by both providers and the export importer.
 - `ingest/import_history.py` backfills a Spotify "Extended Streaming History" export.
-- `db/migrations/` owns the database schema, permissions, indexes and analytics rollups.
+- `db/migrations/` owns the database schema, permissions, indexes and live analytics views.
 - `ingest/migrate.py` applies forward-only, checksummed migrations.
 - `app/`, `components/` and `lib/` contain the Next.js web tier.
 
