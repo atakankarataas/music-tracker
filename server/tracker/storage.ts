@@ -57,6 +57,13 @@ export async function storeBatch(
         WHERE NOT EXISTS(SELECT 1 FROM public.scrobbles s WHERE ${match})
         ON CONFLICT(played_at,spotify_id) DO NOTHING RETURNING id`;
       inserted = result.length;
+      // Ending again within 30 seconds means this round was shorter than that,
+      // as when a mix transition is tried repeatedly. Keep it without counting.
+      await tx`WITH c AS (${candidates}) UPDATE public.scrobbles s SET excluded='restarted'
+        FROM c WHERE s.spotify_id=c.spotify_id AND s.ms_played IS NULL AND s.excluded IS NULL
+          AND s.played_at BETWEEN c.played_at - interval '3 seconds' AND c.played_at + interval '30 seconds'
+          AND EXISTS(SELECT 1 FROM public.scrobbles before WHERE before.spotify_id=s.spotify_id
+            AND before.played_at<s.played_at AND before.played_at>s.played_at - interval '30 seconds')`;
     }
     if (credits.length) {
       const catalogue = tx`SELECT * FROM jsonb_to_recordset(${

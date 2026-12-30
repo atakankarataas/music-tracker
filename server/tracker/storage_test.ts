@@ -21,7 +21,7 @@ Deno.test({
       await sql.begin(async (tx) => {
         await tx`CREATE TEMP TABLE scrobbles(id bigserial PRIMARY KEY,track_name text,artist_name text,album_name text,
       played_at timestamptz,spotify_id text,image_url text,album_id text,artist_id text,duration_ms integer,
-      ms_played integer,incognito_mode boolean,skipped boolean,offline boolean,ingest_sources text[] DEFAULT '{}',
+      ms_played integer,incognito_mode boolean,skipped boolean,offline boolean,ingest_sources text[] DEFAULT '{}',excluded text,
       UNIQUE NULLS NOT DISTINCT(played_at,spotify_id)) ON COMMIT DROP`;
         await tx`CREATE TEMP TABLE music_track_artists(spotify_id text,position smallint,artist_id text,artist_name text,
       is_featured boolean,fetched_at timestamptz DEFAULT now(),PRIMARY KEY(spotify_id,position)) ON COMMIT DROP`;
@@ -142,6 +142,31 @@ Deno.test({
         await look("known", 630, 30);
         await look("known", 660, 60);
         assert.equal(await look("next", 690, 10), 0);
+
+        // Restarts within 30 seconds are kept but marked, also across syncs and
+        // when the earlier one arrives last. Other songs are left alone.
+        for (
+          const batch of [
+            [["mix", "00:20"], ["mix", "00:40"], ["mix", "01:10"]],
+            [["mix", "01:30"], ["other", "01:35"], ["mix", "00:00"]],
+          ]
+        ) {
+          const { plays, credits } = prepare(
+            batch.map(([id, at]) => sample(id, `2026-03-01T00:${at}Z`)),
+          );
+          assert.equal(await storeBatch(scoped, plays, credits), 3);
+          assert.equal(await storeBatch(scoped, plays, credits), 0);
+        }
+        const marks =
+          await tx`SELECT excluded FROM pg_temp.scrobbles WHERE spotify_id IN ('mix','other') ORDER BY played_at`;
+        assert.deepEqual(marks.map((mark) => mark.excluded), [
+          null,
+          "restarted",
+          "restarted",
+          null,
+          "restarted",
+          null,
+        ]);
       });
     } finally {
       await sql.end();

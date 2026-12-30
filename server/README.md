@@ -42,6 +42,12 @@ Plays Spotify's live list holds but the export shows as under 30 seconds get tha
 length, so they stay in the archive and stop counting. Exact rows replace the tracker's estimates. Estimates the export does not confirm
 are removed only when every file was imported. Running it twice changes nothing.
 
+## Leave plays out without deleting them
+
+Set `excluded = 'mix'` on rows in `public.scrobbles` and the site stops counting them;
+set it back to NULL to count them again. The tracker sets `'restarted'` itself when the
+same song ends again within 30 seconds, unless an export shows a longer play.
+
 ## Backups
 
 `/etc/cron.d/muzik` runs `backup.sh` at 03:50 UTC. It keeps 7 copies in
@@ -75,4 +81,5 @@ then deploy.
 docker logs --tail 50 muzik-tracker
 ```
 
-`/api/health?strict=1` answers 200 only when the database answers and the tracker is current.
+`/api/health?strict=1` answers 200 only when the database answers, the tracker is current and
+the last backup is under 30 hours old.
