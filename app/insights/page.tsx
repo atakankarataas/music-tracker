@@ -11,7 +11,7 @@ import { getInsightsData } from "@/lib/data";
 import { getListeningEras } from "@/lib/listening-eras";
 import { getListeningPatterns } from "@/lib/listening-patterns";
 import { calendarRange } from "@/lib/periods";
-import { formatDate, formatNumber } from "@/lib/format";
+import { formatDate, formatHours, formatNumber } from "@/lib/format";
 import { getGenreMood, getLegacyInsightsFeatures } from "@/lib/legacy-features";
 
 import styles from "./insights.module.css";
@@ -52,14 +52,14 @@ export default async function InsightsPage({ searchParams }: { searchParams: Pro
           <article><strong>{percentage(patterns.top_five)}%</strong><h3>From just five artists</h3><p>The share of plays belonging to your five most played artists.</p></article>
         </div></Surface>
         <div className="split-grid"><Surface><SectionHeader title="When music finds you" detail="Four chapters of your day · Istanbul time" /><div className={styles.dayparts}>{patterns.dayparts.map((part,i) => <div key={part.label}><div><span>{part.label} <small>{["00–06", "06–12", "12–18", "18–24"][i]}</small></span><strong>{percentage(part.value)}%</strong></div><div className="meter"><i style={{width:`${percentage(part.value)}%`}} /></div></div>)}</div></Surface>
-        <Surface><SectionHeader title="Little things, worth remembering" detail="Highlights from your selected period" /><div className={styles.highlights}><article><span>Your biggest day</span><strong>{patterns.peak_day ? formatDate(patterns.peak_day) : "Still to come"}</strong><p>{formatNumber(patterns.peak_plays)} recorded plays in one day.</p></article>{patterns.timed_plays ? <article><span>Time we can measure</span><strong>{formatNumber(patterns.known_minutes)} min</strong><p>Actual export listening time, available for {patterns.timed_plays} of {formatNumber(patterns.total)} plays ({percentage(patterns.timed_plays)}%). API-only plays do not include measured listening time.</p></article> : null}</div></Surface></div>
+        <Surface><SectionHeader title="Little things, worth remembering" detail="Highlights from your selected period" /><div className={styles.highlights}><article><span>Your biggest day</span><strong>{patterns.peak_day ? formatDate(patterns.peak_day) : "Still to come"}</strong><p>{formatNumber(patterns.peak_plays)} recorded plays in one day.</p></article>{patterns.total ? <article><span>Time with music</span><strong>{patterns.measured_plays < patterns.total ? "About " : ""}{formatHours(patterns.minutes)}</strong><p>{patterns.measured_plays < patterns.total ? `${formatHours(patterns.minutes / patterns.active_days)} on a day with music. ${formatNumber(patterns.total - patterns.measured_plays)} plays have no measured time yet and count as the whole song.` : "Measured by Spotify, play by play."}</p></article> : null}</div></Surface></div>
 
       <Surface detail="Everything from here down keeps its own lifetime or labelled calendar range" icon="library" title="Across your archive">
       <div className="stats-grid">
         <StatTile label="Peak hour" value={`${peakHour?.label ?? "—"}:00`} detail={peakHour ? `${formatNumber(peakHour.value)} lifetime plays` : undefined} />
         <StatTile label="Most active day" value={peakDay?.label ?? "—"} />
-        <StatTile label={`Last ${formatNumber(data.heatmap.length)} days`} value={formatNumber(recentTotal)} />
-        <StatTile label="Active days" value={`${formatNumber(activeRecentDays)} / ${formatNumber(data.heatmap.length)}`} />
+        <StatTile label="Days with music" value={`${formatNumber(activeRecentDays)} / ${formatNumber(data.heatmap.length)}`} detail={`${formatNumber(recentTotal)} plays in the last ${formatNumber(data.heatmap.length)} days`} />
+        <StatTile label="Lifetime listening" value={`~${formatHours(legacy.totalMinutes)}`} detail={`${formatNumber(Math.round(legacy.totalMinutes / 1440))} days of music without a break`} />
       </div>
       </Surface>
 
@@ -95,7 +95,7 @@ export default async function InsightsPage({ searchParams }: { searchParams: Pro
         <Surface>
           <SectionHeader
             title="Genres"
-            detail={`Most present across the ${formatNumber(genreMood.genrePlays)} plays your tracker has enriched so far`}
+            detail={`Most present across the ${formatNumber(genreMood.genrePlays)} plays whose artist has a known genre`}
           />
           {genreMood.genres.length ? (
             <div className={styles.tagRanking}>
@@ -109,7 +109,7 @@ export default async function InsightsPage({ searchParams }: { searchParams: Pro
         <Surface>
           <SectionHeader
             title="Listening moods"
-            detail={`Across ${formatNumber(genreMood.moodPlays)} approximately classified plays; based on track names and genres`}
+            detail={`Across ${formatNumber(genreMood.moodPlays)} plays with a clear mood; estimated from song names and genres`}
           />
           {genreMood.moods.length ? (
             <div className={styles.moodCloud}>{genreMood.moods.map((mood) => <span key={mood.name}>{mood.name}<small>{formatNumber(mood.count)}</small></span>)}</div>
@@ -129,7 +129,7 @@ export default async function InsightsPage({ searchParams }: { searchParams: Pro
                 <div><h3>{milestone.name}</h3>{milestone.unlocked ? <span><Check size={13} /> Unlocked</span> : <span>Locked</span>}</div>
                 <p>{milestone.description}</p>
                 <div className="meter"><i style={{ width: `${milestone.progress}%` }} /></div>
-                <small>{milestone.unlocked ? `${formatNumber(milestone.current)} plays recorded` : `${formatNumber(milestone.remaining)} plays remaining`}</small>
+                <small>{milestone.reachedAt ? `Reached ${formatDate(milestone.reachedAt)}` : `${formatNumber(milestone.remaining)} plays to go`}</small>
               </div>
             </article>
           ))}

@@ -40,6 +40,18 @@ class StorageDatabaseTests(unittest.TestCase):
                 (row,) = cur.fetchall()
                 self.assertEqual(row[:3], (61000, True, '00:10:00'))
                 self.assertEqual(set(row[3]), {'observed', 'export'})
+                # Paused, lost from sight (no "skipped") and finished an hour later: one play.
+                # Seen being skipped, or with another song in between: two plays.
+                self.assertEqual(store_plays(cur, [
+                    play('p', '1900-01-01T00:00:00Z', 'observed', ms_played=141000),
+                    play('q', '1900-01-02T00:00:00Z', 'observed', ms_played=141000, skipped=True),
+                    play('r', '1900-01-03T00:00:00Z', 'observed', ms_played=141000)]), 3)
+                self.assertEqual(store_plays(cur, [
+                    play('p', '1900-01-01T01:00:00Z', 'export', ms_played=239000),
+                    play('q', '1900-01-02T01:00:00Z', 'export', ms_played=239000),
+                    play('x', '1900-01-03T00:30:00Z', 'export', ms_played=90000),
+                    play('r', '1900-01-03T01:00:00Z', 'export', ms_played=239000)]), 3)
+                cur.execute("DELETE FROM scrobbles WHERE artist_name=%s AND played_at<'1900-06-01'", (prefix,))
                 # A play Spotify listed but that lasted seconds is measured, once, and kept.
                 self.assertEqual(store_plays(cur, [play('f', '1901-01-01T00:30:01Z', 'api')]), 1)
                 short = [dict(spotify_id=prefix+key, played_at='1901-01-01T00:30:00Z', ms_played=8000) for key in ('f', 'a')]

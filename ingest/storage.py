@@ -49,7 +49,14 @@ def store_plays(cur, plays):
           abs(extract(epoch FROM s.played_at-c.played_at)) AS distance
         FROM pg_temp.music_candidates c JOIN public.scrobbles s ON s.ingest_sources=ARRAY['observed']
           AND c.played_at > s.played_at - s.ms_played * interval '0.5 milliseconds'
-          AND c.played_at < s.played_at + interval '2 minutes'
+          -- An observed row without "skipped" was paused and lost from sight. When
+          -- nothing else was played before the song ended, that is the same play.
+          AND (c.played_at < s.played_at + interval '2 minutes' OR (s.skipped IS NULL
+            AND c.played_at < s.played_at + interval '3 hours'
+            AND NOT EXISTS (SELECT 1 FROM public.scrobbles other WHERE other.played_at > s.played_at
+              AND other.played_at < c.played_at - interval '3 seconds')
+            AND NOT EXISTS (SELECT 1 FROM pg_temp.music_candidates other WHERE other.played_at > s.played_at
+              AND other.played_at < c.played_at - interval '3 seconds')))
           AND (s.spotify_id=c.spotify_id OR (s.track_name=c.track_name AND s.artist_name=c.artist_name))
         WHERE NOT EXISTS (SELECT 1 FROM public.scrobbles known WHERE known.ingest_sources<>ARRAY['observed']
           AND known.spotify_id=c.spotify_id

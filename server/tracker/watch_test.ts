@@ -74,6 +74,20 @@ Deno.test("a pause keeps the song open and adds nothing", () => {
   ]);
   assert.equal(play.msPlayed, 50_000);
 });
+Deno.test("a song that left the screen while paused is marked as unfinished business", () => {
+  const paused = at("a", 60, { is_playing: false });
+  const [lost] = watch([[30, at("a", 30)], [60, paused], [75, null], [
+    200,
+    at("b", 5),
+  ]]);
+  assert.equal(lost.unseen, true);
+  // Seen again, or never out of sight: the ending was witnessed.
+  const [seen] = watch([[30, at("a", 30)], [60, paused], [75, null], [
+    90,
+    paused,
+  ], [105, at("b", 5)]]);
+  assert.equal(seen.unseen, false);
+});
 Deno.test("private listening is never kept", () => {
   assert.deepEqual(
     watch([[30, at("a", 30)], [

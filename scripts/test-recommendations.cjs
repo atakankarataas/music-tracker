@@ -23,7 +23,7 @@ Module._load = (request, ...rest) => {
   if (request.startsWith('@/')) return load(`${request.slice(2)}.ts`);
   return originalLoad(request, ...rest);
 };
-const {chooseRecommendations,songKey}=load('lib/recommendation-ranking.ts');
+const {chooseRecommendations,songKey,artistKey,rankNewArtists}=load('lib/recommendation-ranking.ts');
 assert.equal(songKey('Song - 2011 Remaster','Artist'),songKey('Song','Artist'));
 assert.equal(songKey('Song - Sped Up','Artist'),songKey('Song','Artist'));
 assert.equal(songKey('Song - Slowed Down','Artist'),songKey('Song','Artist'));
@@ -35,6 +35,13 @@ for(const id of new Set(picks.map(x=>x.artistId))) assert.ok(picks.filter(x=>x.a
 assert.equal(chooseRecommendations([candidates[0],{...candidates[0],id:'different-edition'}]).length,1);
 assert.equal(chooseRecommendations(candidates.filter(x=>!x.familiar)).length,20);
 assert.ok(chooseRecommendations(candidates.filter(x=>x.familiar)).every(x=>x.familiar));
+assert.equal(artistKey('Güneş'),artistKey('GUNES'));assert.equal(artistKey('Çakal'),artistKey('Cakal'));
+assert.equal(artistKey('Işın'),artistKey('Isin'));assert.notEqual(artistKey('Земфира'),'');
+const related=[{seed:'A',names:['Heard','Both','A1','A2','A3','A4']},{seed:'B',names:['B1','both','B2']}];
+const newcomers=rankNewArtists(related,new Set([artistKey('heard')]),()=>0);
+assert.deepEqual(newcomers[0],{name:'Both',because:['A','B'],score:newcomers[0].score});
+assert.ok(!newcomers.some(x=>x.name==='Heard'));
+assert.equal(newcomers.length,7);assert.ok(['A3','A4'].includes(newcomers.at(-1).name));
 console.log('Recommendation mix, per-artist cap, edition deduplication and graceful sparse pools passed.');
 if(process.env.TEST_SPOTIFY_CATALOG==='1') (async()=>{
  const {sql}=load('lib/db.ts');

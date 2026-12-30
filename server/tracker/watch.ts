@@ -10,6 +10,9 @@ export type Session = {
   playing: boolean;
   /** Listening that was actually witnessed, never more than really happened. */
   listened: number;
+  /** The player went blank after the last look, so the song may have gone on
+   * where nobody was looking. */
+  lost?: boolean;
 };
 export type Player = {
   is_playing?: boolean;
@@ -22,6 +25,8 @@ export type Skipped = {
   track: SpotifyTrack;
   playedAt: number;
   msPlayed: number;
+  /** Paused and then lost from sight: it may still have been finished later. */
+  unseen: boolean;
 };
 
 export const MIN_PLAY = 30_000;
@@ -41,6 +46,7 @@ function finish(session: Session, end: number): Skipped | null {
     track: session.track,
     playedAt: Math.round(session.seenAt + tail),
     msPlayed: Math.round(Math.min(session.listened + tail, duration)),
+    unseen: session.lost === true,
   };
 }
 
@@ -58,7 +64,7 @@ export function observe(
   const kind = player?.currently_playing_type;
   if (!player || (!track && kind !== "ad" && kind !== "episode")) {
     // Nothing is loaded. The same song may still be resumed later.
-    return { session: previous, skipped: null };
+    return { session: previous && { ...previous, lost: true }, skipped: null };
   }
   if (!track?.id || kind !== "track") {
     return {

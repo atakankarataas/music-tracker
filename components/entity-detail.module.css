@@ -500,20 +500,13 @@
 
 .contextSurface {
   display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) 17px;
+  grid-template-columns: 48px minmax(0, 1fr);
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   color: var(--text-tertiary);
 }
-
-.contextSurface > svg:first-child {
-  width: 34px;
-  height: 34px;
-  padding: 7px;
-  
-  background: var(--recessed);
-}
-
+.genres { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+.genres li { padding: 2px 8px; border: 1px solid var(--border-strong); background: #fff; font-size: 12px; text-transform: capitalize; }
 .contextSurface > div {
   display: grid;
 }

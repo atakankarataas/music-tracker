@@ -143,6 +143,49 @@ Deno.test({
         await look("known", 660, 60);
         assert.equal(await look("next", 690, 10), 0);
 
+        // Paused at 0:141, gone from the player, finished an hour later: one
+        // play, whichever of the two is heard of first.
+        const looks = async (id: string, minute: number) => {
+          const second = minute * 60;
+          await look(id, second + 30, 30);
+          await look(id, second + 141, 141);
+          await storeLook(scoped, null, start + (second + 160) * 1000);
+        };
+        const ended = (id: string, minute: number) =>
+          prepare([
+            sample(id, new Date(start + minute * 60_000).toISOString()),
+          ]);
+        const saved = async (id: string) =>
+          (await tx`SELECT ms_played,ingest_sources FROM pg_temp.scrobbles WHERE spotify_id=${id} ORDER BY played_at`);
+        await looks("paused", 100);
+        assert.equal(await look("next", 165 * 60, 5), 1);
+        const finish = ended("paused", 160);
+        assert.equal(await storeBatch(scoped, finish.plays, finish.credits), 0);
+        assert.equal((await saved("paused")).length, 1);
+        assert.equal((await saved("paused"))[0].ms_played, null);
+        await looks("paused2", 200);
+        const early = ended("paused2", 260);
+        assert.equal(await storeBatch(scoped, early.plays, early.credits), 1);
+        assert.equal(await look("next", 265 * 60, 5), 0);
+        // Another song in between, or a skip that was seen, makes it a new play.
+        await looks("between", 300);
+        assert.equal(await look("next", 365 * 60, 5), 1);
+        const mixed = prepare([
+          {
+            played_at: new Date(start + 320 * 60_000).toISOString(),
+            track: { ...sample("filler", "").track, name: "Another song" },
+          },
+          sample("between", new Date(start + 360 * 60_000).toISOString()),
+        ]);
+        assert.equal(await storeBatch(scoped, mixed.plays, mixed.credits), 2);
+        assert.equal((await saved("between")).length, 2);
+        await look("skipped", 400 * 60 + 30, 30);
+        await look("skipped", 400 * 60 + 60, 60);
+        assert.equal(await look("next", 400 * 60 + 75, 10), 1);
+        const again = ended("skipped", 430);
+        assert.equal(await storeBatch(scoped, again.plays, again.credits), 1);
+        assert.equal((await saved("skipped")).length, 2);
+
         // Restarts within 30 seconds are kept but marked, also across syncs and
         // when the earlier one arrives last. Other songs are left alone.
         for (

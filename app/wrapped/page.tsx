@@ -5,7 +5,6 @@ import { getWrappedData } from "@/lib/wrapped";
 import { wrappedRange } from "@/lib/periods";
 import { Artwork, EntityList, PageWindow, Surface, SectionHeader, StatTile } from "@/components/ui";
 import { LineChart } from "@/components/charts";
-import { PlaylistExport } from "@/components/playlist-export";
 import { WrappedControls } from "@/components/wrapped-controls";
 import { formatDate, formatNumber } from "@/lib/format";
 import styles from "./wrapped.module.css";
@@ -41,7 +40,6 @@ export default async function WrappedPage({ searchParams }: { searchParams: Prom
       <Surface>
         <SectionHeader title="Top songs" href={href("tracks")} />
         <EntityList items={data.topTracks.slice(0, 10)} kind="track" />
-        <PlaylistExport items={data.topTracks.slice(0, 10)} name={`atakan.fm · Wrapped ${year} top 10`} />
       </Surface>
       <Surface>
         <SectionHeader title="Top albums" href={href("albums")} />

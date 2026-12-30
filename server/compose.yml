@@ -60,7 +60,6 @@ services:
       SPOTIPY_CLIENT_ID: ${SPOTIFY_CLIENT_ID:?}
       SPOTIPY_CLIENT_SECRET: ${SPOTIFY_CLIENT_SECRET:?}
       SPOTIFY_REFRESH_TOKEN: ${SPOTIFY_REFRESH_TOKEN:?}
-      SPOTIFY_WEB_REDIRECT_URI: https://${SITE_HOST:?}/api/spotify/callback
     networks: [data, out, caddy]
     depends_on: { db: { condition: service_healthy } }
 

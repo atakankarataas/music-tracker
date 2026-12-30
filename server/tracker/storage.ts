@@ -6,6 +6,11 @@ import {
 } from "./core.ts";
 import { observe, type Player, type Session, type Skipped } from "./watch.ts";
 
+/** A song that was paused and lost from sight may be finished much later. If
+ * nothing else was played in between, that ending belongs to the same play.
+ * ingest/storage.py follows the same rule. */
+const RESUMED = "3 hours";
+
 /** Use the Python importer/tracker's lock, track identity and +/-3 second match.
  * API writes fill metadata but never overwrite measured export duration/flags. */
 export async function storeBatch(
@@ -33,7 +38,12 @@ export async function storeBatch(
           abs(extract(epoch FROM s.played_at-c.played_at)) AS distance
         FROM c JOIN public.scrobbles s ON s.ingest_sources=ARRAY['observed']
           AND c.played_at > s.played_at - s.ms_played * interval '0.5 milliseconds'
-          AND c.played_at < s.played_at + interval '2 minutes'
+          AND (c.played_at < s.played_at + interval '2 minutes' OR (s.skipped IS NULL
+            AND c.played_at < s.played_at + ${RESUMED}::interval
+            AND NOT EXISTS(SELECT 1 FROM public.scrobbles other WHERE other.played_at > s.played_at
+              AND other.played_at < c.played_at - interval '3 seconds')
+            AND NOT EXISTS(SELECT 1 FROM c other WHERE other.played_at > s.played_at
+              AND other.played_at < c.played_at - interval '3 seconds')))
           AND (s.spotify_id=c.spotify_id OR (s.track_name=c.track_name AND s.artist_name=c.artist_name))
         WHERE NOT EXISTS(SELECT 1 FROM public.scrobbles known WHERE known.ingest_sources<>ARRAY['observed']
           AND known.spotify_id=c.spotify_id AND known.played_at BETWEEN c.played_at - interval '3 seconds'
@@ -93,10 +103,15 @@ export async function storeObserved(
     ms_played,skipped,ingest_sources)
     SELECT ${play.track_name},${play.artist_name},${play.album_name},${play.played_at}::timestamptz,
       ${play.spotify_id},${play.image_url},${play.album_id},${play.artist_id},${play.duration_ms}::integer,
-      ${skipped.msPlayed}::integer,true,ARRAY['observed']
+      ${skipped.msPlayed}::integer,${
+    skipped.unseen ? null : true
+  }::boolean,ARRAY['observed']
     WHERE NOT EXISTS(SELECT 1 FROM public.scrobbles s
       WHERE s.played_at > ${play.played_at}::timestamptz - ${skipped.msPlayed}::integer * interval '0.5 milliseconds'
-        AND s.played_at < ${play.played_at}::timestamptz + interval '2 minutes'
+        AND (s.played_at < ${play.played_at}::timestamptz + interval '2 minutes' OR (${skipped.unseen}::boolean
+          AND s.played_at < ${play.played_at}::timestamptz + ${RESUMED}::interval
+          AND NOT EXISTS(SELECT 1 FROM public.scrobbles other WHERE other.played_at > ${play.played_at}::timestamptz
+            AND other.played_at < s.played_at - interval '3 seconds')))
         AND (s.spotify_id=${play.spotify_id} OR (s.track_name=${play.track_name} AND s.artist_name=${play.artist_name})))
     ON CONFLICT(played_at,spotify_id) DO NOTHING RETURNING id`;
   if (rows.length && credits.length) {

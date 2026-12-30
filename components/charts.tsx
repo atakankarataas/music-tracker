@@ -70,7 +70,9 @@ export function LineChart({ data }: { data: ChartPoint[] }) {
     x: padding + (index / Math.max(data.length - 1, 1)) * (width - padding * 2),
     y: height - padding - (point.value / max) * (height - padding * 2),
   }));
-  const points = coordinates.map(({ x, y }) => `${x},${y}`).join(" ");
+  // One month alone has no slope to draw, so show it as a level line.
+  const drawn = coordinates.length === 1 ? [coordinates[0], { ...coordinates[0], x: width - padding }] : coordinates;
+  const points = drawn.map(({ x, y }) => `${x},${y}`).join(" ");
   const active = activeIndex === null ? null : data[activeIndex];
   const activeCoordinate = activeIndex === null ? null : coordinates[activeIndex];
 

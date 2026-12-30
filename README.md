@@ -156,19 +156,16 @@ steps and the restore test are in [server/README.md](server/README.md#backups).
 
 - **Wrapped** (`/wrapped`): an estimated yearly recap, opening on the current year, separate from
   free calendar ranges. See the artist-credit and Wrapped methodology below.
-- **Discover** (`/discover`): new-to-archive recommendations based on the last
-  30 days or this year, with a small underplayed familiar mix and refreshable picks.
-  Catalogue reads use existing client credentials, cache for six hours, have
-  five-second timeouts and respect rate-limit backoff. On an outage only
-  honestly labelled familiar archive picks are shown.
+- **Discover** (`/discover`): artists that never appear in the archive, found next to
+  the favourites of the last 30 days or this year, then unheard songs by those
+  favourites and a few underplayed ones. Spotify no longer shares similar artists, so
+  Deezer's open catalogue is asked; it receives artist names only. Answers are kept for
+  a week (artists) or six hours (songs), requests time out after five seconds and
+  respect rate limits, and an outage is shown as one.
 - Monthly notes are stored in Postgres. Existing library saved filters remain
   available; `/` or Cmd/Ctrl+K opens search outside text inputs.
-- Playlist export previews the selection before creating a private Spotify playlist.
-  To enable it, register `https://YOUR_HOST/api/spotify/callback` in the Spotify
-  app dashboard. The server already sets the matching `SPOTIFY_WEB_REDIRECT_URI`. Then use Connect Spotify once to grant playlist permission.
-  Tracker credentials alone do not grant playlist-write permission.
-- Actual listening minutes use export `ms_played`; track duration is stored
-  separately and is never presented as measured listening time.
+- Listening time uses export `ms_played` where it exists and the song's length
+  otherwise; the site marks such totals as approximate.
 
 ### Wrapped stories and deeper insights
 

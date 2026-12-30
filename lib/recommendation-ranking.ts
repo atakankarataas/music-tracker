@@ -44,3 +44,35 @@ export function chooseRecommendations(candidates: RecommendationTrack[], limit =
   selected.filter(t => t.familiar).forEach((track, i) => positions.set(track, 3.5 + i * 5));
   return selected.sort((a, b) => positions.get(a)! - positions.get(b)!);
 }
+
+/** One spelling for the same artist in every catalogue: "Güneş", "GUNES". */
+export function artistKey(name: string) {
+  return name.replaceAll("ı", "i").normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+}
+
+export type RelatedArtists = { seed: string; names: string[] };
+export type ArtistCandidate = { name: string; because: string[]; score: number };
+
+/** Artists close to several favourites come first; those already heard are left out. */
+export function rankNewArtists(related: RelatedArtists[], heard: Set<string>, jitter: (key: string) => number) {
+  const found = new Map<string, ArtistCandidate>();
+  related.forEach(({ seed, names }, rank) => names.forEach((name, position) => {
+    const key = artistKey(name);
+    if (!key || heard.has(key)) return;
+    const candidate = found.get(key) ?? { name, because: [], score: jitter(key) * .35 };
+    if (candidate.because.includes(seed)) return;
+    candidate.because.push(seed);
+    candidate.score += (1 - rank * .05) * (1 - position / (names.length * 2));
+    found.set(key, candidate);
+  }));
+  const ranked = [...found.values()].sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+  // One favourite with many neighbours must not fill the page.
+  const perSeed = new Map<string, number>();
+  const first: ArtistCandidate[] = [], rest: ArtistCandidate[] = [];
+  for (const candidate of ranked) {
+    const used = perSeed.get(candidate.because[0]) ?? 0;
+    perSeed.set(candidate.because[0], used + 1);
+    (used < 3 ? first : rest).push(candidate);
+  }
+  return [...first, ...rest];
+}

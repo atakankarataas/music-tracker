@@ -30,8 +30,8 @@ export function formatRelativeDate(value: string | Date) {
   const seconds = Math.round((date.getTime() - Date.now()) / 1000);
   const formatter = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
   const units: Array<[Intl.RelativeTimeFormatUnit, number]> = [
-    ["year", 31_536_000],
-    ["month", 2_592_000],
+    ["year", 31_557_600],
+    ["month", 2_629_800],
     ["day", 86_400],
     ["hour", 3_600],
     ["minute", 60],
@@ -39,11 +39,16 @@ export function formatRelativeDate(value: string | Date) {
 
   for (const [unit, size] of units) {
     if (Math.abs(seconds) >= size || unit === "minute") {
-      return formatter.format(Math.round(seconds / size), unit);
+      // Only units that have fully passed: 18 months ago is not "2 years ago".
+      return formatter.format(Math.trunc(seconds / size), unit);
     }
   }
 
   return "just now";
+}
+
+export function formatHours(minutes: number) {
+  return minutes < 60 ? `${Math.round(minutes)} min` : `${formatNumber(Math.round(minutes / 60))} ${Math.round(minutes / 60) === 1 ? "hour" : "hours"}`;
 }
 
 export function entityHref(

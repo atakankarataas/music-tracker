@@ -287,8 +287,6 @@ input:focus-visible, textarea:focus-visible { outline: none; }
 .help-note a, .feature-footnote a, .quiet-link { color: var(--accent); text-decoration: underline; }
 .feature-footnote { max-width: 100ch; margin: 12px 0 0; color: var(--text-secondary); line-height: 1.6; }
 .section-header + .feature-footnote { margin-top: 0; }
-.playlist-export { margin-top: 14px; }
-.playlist-export summary { color: var(--accent); cursor: pointer; }
 .empty-state { padding: 40px 20px; border: 3px solid var(--frame); background: var(--face); display: grid; justify-items: center; gap: 6px; text-align: center; }
 .empty-state p { margin: 0; }
 .period-note { display: grid; justify-items: start; gap: 10px; }

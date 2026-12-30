@@ -6,7 +6,6 @@ import {
   Check,
   ChevronRight,
   Clock3,
-  Disc3,
   Headphones,
   Minus,
   Target,
@@ -266,6 +265,9 @@ export function EntityDetail({
               ) : null}
             </p>
           ) : null}
+          {data.kind === "artist" && context.genres.length ? (
+            <ul aria-label="Genres" className={styles.genres}>{context.genres.map((genre) => <li key={genre}>{genre}</li>)}</ul>
+          ) : null}
           <div className={styles.heroMeta}>
             <span><Headphones aria-hidden="true" size={15} /> {formatNumber(features.lifetimePlays)} lifetime plays</span>
             <span><CalendarDays aria-hidden="true" size={15} /> Since {formatDate(data.firstPlay)}</span>
@@ -348,7 +350,7 @@ export function EntityDetail({
 
       {data.kind === "track" && context.albumName ? (
         <Surface icon="album" title="From this album"><div className={styles.contextSurface}>
-          <Disc3 aria-hidden="true" size={21} />
+          <Artwork kind="album" size={48} src={data.imageUrl} />
           <div>
             <Link href={albumHref(context.albumName, context.albumId)}>{context.albumName}</Link>
             <small>by <Link href={artistHref(context.artistName)}>{context.artistName}</Link></small>

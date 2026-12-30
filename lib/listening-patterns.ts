@@ -4,7 +4,7 @@ import { sql } from "@/lib/db";
 export type ListeningPatterns = {
   total: number; artists: number; tracks: number; active_days: number;
   longest_streak: number; new_artists: number; top_five: number;
-  peak_day: string | null; peak_plays: number; timed_plays: number; known_minutes: number;
+  peak_day: string | null; peak_plays: number; measured_plays: number; minutes: number;
   dayparts: { label: string; value: number }[];
 };
 
@@ -12,7 +12,7 @@ export type ListeningPatterns = {
 export async function getListeningPatterns(start: string | null, end: string, wrapped = false) {
   const [row] = await sql<ListeningPatterns[]>`
     WITH plays AS MATERIALIZED (
-      SELECT song_key, spotify_id COLLATE "C" AS spotify_id, artist_name, ms_played,
+      SELECT song_key, spotify_id COLLATE "C" AS spotify_id, artist_name, ms_played, duration_ms,
         (played_at AT TIME ZONE 'Europe/Istanbul')::date AS day,
         extract(hour FROM played_at AT TIME ZONE 'Europe/Istanbul')::int AS hour
       FROM music_read.scrobbles
@@ -58,7 +58,9 @@ export async function getListeningPatterns(start: string | null, end: string, wr
         (SELECT release FROM credited WHERE artist_name IN (SELECT artist_name FROM leaders))) AS top_five,
       (SELECT day::text FROM days ORDER BY plays DESC,day DESC LIMIT 1) AS peak_day,
       coalesce((SELECT max(plays) FROM days),0) AS peak_plays,
-      count(ms_played)::int AS timed_plays, coalesce(round(sum(ms_played)/60000.0),0)::int AS known_minutes,
+      count(ms_played)::int AS measured_plays,
+      -- Spotify's own list has no listening time, so those plays count as the whole song.
+      coalesce(round(sum(coalesce(ms_played,duration_ms))/60000.0),0)::int AS minutes,
       (SELECT json_agg(json_build_object('label',label,'value',coalesce(value,0)) ORDER BY ordinal)
         FROM (VALUES (0,'After midnight'),(1,'Morning'),(2,'Afternoon'),(3,'Evening')) labels(ordinal,label)
         LEFT JOIN parts ON part=ordinal) AS dayparts

@@ -42,6 +42,8 @@ export type DetailContext = {
   artistId: string | null;
   albumName: string | null;
   albumId: string | null;
+  /** Known genres of the artist, most fitting first. */
+  genres: string[];
 };
 
 export type DetailTrend = {
@@ -475,7 +477,9 @@ async function loadDetailPeriodFeatures(
           'artistName', artist_name,
           'artistId', artist_id,
           'albumName', album_name,
-          'albumId', album_id
+          'albumId', album_id,
+          'genres', coalesce((SELECT to_json(known.genres) FROM public.music_artist_genres known
+            WHERE known.artist_id = context.artist_id), '[]'::json)
         )
         FROM context
       ) AS context

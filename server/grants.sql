@@ -12,6 +12,5 @@ GRANT SELECT ON public.scrobbles, public.music_artist_genres, public.music_songs
 SELECT 'GRANT SELECT ON public.music_backup_status TO music_web_reader'
   WHERE to_regclass('public.music_backup_status') IS NOT NULL \gexec
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.music_notes TO music_web_reader;
-GRANT SELECT, INSERT, UPDATE ON public.music_playlist_exports TO music_web_reader;
 GRANT EXECUTE ON FUNCTION public.music_login_allowed(text), public.music_song_title(text),
   music_read.artist_credit_weight(smallint) TO music_web_reader;

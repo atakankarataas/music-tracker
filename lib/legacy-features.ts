@@ -350,30 +350,44 @@ export type ListeningClockHour = {
 export type GlobalMilestone = {
   name: string;
   description: string;
-  icon: string;
-  target: number;
-  current: number;
   unlocked: boolean;
+  /** Day in Istanbul on which the play was reached. */
+  reachedAt: string | null;
   progress: number;
   remaining: number;
 };
 
 export type LegacyInsightsFeatures = {
   totalPlays: number;
+  totalMinutes: number;
   clock: ListeningClockHour[];
   milestones: GlobalMilestone[];
 };
 
+const PLAY_MILESTONES: Array<[number, string]> = [
+  [1_000, "The Awakening"], [10_000, "Heavy Rotation"], [50_000, "Side B"],
+  [100_000, "Six Figures"], [150_000, "Worn-out Needle"], [200_000, "Double Platinum"],
+];
+
 type LegacyInsightsRow = {
   total_plays: string;
+  total_minutes: number;
+  reached: Array<{ target: number; day: string }> | null;
   clock: Array<{ hour: number; count: number }>;
 };
 
 async function loadLegacyInsightsFeatures(): Promise<LegacyInsightsFeatures> {
     const [row] = await sql<LegacyInsightsRow[]>`
-      WITH hours AS (SELECT generate_series(0, 23)::int AS hour)
+      WITH hours AS (SELECT generate_series(0, 23)::int AS hour),
+      numbered AS (
+        SELECT played_at, coalesce(ms_played, duration_ms) AS ms, row_number() OVER (ORDER BY played_at) AS n
+        FROM music_read.scrobbles
+      )
       SELECT
         totals.total_plays::text AS total_plays,
+        (SELECT coalesce(sum(ms), 0) / 60000 FROM numbered)::int AS total_minutes,
+        (SELECT json_agg(json_build_object('target', n, 'day', (played_at AT TIME ZONE 'Europe/Istanbul')::date::text))
+          FROM numbered WHERE n = ANY(${PLAY_MILESTONES.map(([target]) => target)}::bigint[])) AS reached,
         COALESCE((
           SELECT json_agg(json_build_object(
             'hour', hours.hour,
@@ -394,21 +408,18 @@ async function loadLegacyInsightsFeatures(): Promise<LegacyInsightsFeatures> {
       count: Number(hour.count),
       height: maximum === 0 ? 0 : Math.floor((Number(hour.count) / maximum) * 100),
     }));
-    const awakeningTarget = 1_000;
-
     return {
       totalPlays,
+      totalMinutes: Number(row?.total_minutes ?? 0),
       clock,
-      milestones: [{
-        name: "The Awakening",
-        description: "Listen to your first 1,000 tracks.",
-        icon: "*",
-        target: awakeningTarget,
-        current: totalPlays,
-        unlocked: totalPlays >= awakeningTarget,
-        progress: Math.min(100, Math.floor((totalPlays / awakeningTarget) * 100)),
-        remaining: Math.max(0, awakeningTarget - totalPlays),
-      }],
+      milestones: PLAY_MILESTONES.map(([target, name]) => ({
+        name,
+        description: `${target.toLocaleString("en-US")} plays`,
+        unlocked: totalPlays >= target,
+        reachedAt: row?.reached?.find((mark) => Number(mark.target) === target)?.day ?? null,
+        progress: Math.min(100, Math.floor((totalPlays / target) * 100)),
+        remaining: Math.max(0, target - totalPlays),
+      })),
     };
 }
 
