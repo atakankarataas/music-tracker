@@ -1349,9 +1349,8 @@ export async function getLegacyLibraryData(
   const chartMode = chartModeFor(period, start, end);
 
   // These three queries are independent. Awaiting them in sequence cost three
-  // full round trips to the database, which is the dominant cost of this page
-  // from Istanbul to a Tokyo-region pooler. The connection pool holds four
-  // sockets, so all three can be in flight at once.
+  // full round trips to the database, for no
+  // benefit. The connection pool holds four sockets, so all three can be in flight at once.
   const [pageData, chartData, related] = await Promise.all([
     getLibraryPage(mode, period, filter, search, sort, page, pageSize, start, end, options.wrapped),
     getLibraryChart(mode, period, filter, search, start, end, chartMode, options.wrapped),

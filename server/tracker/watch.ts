@@ -1,4 +1,4 @@
-import type { SpotifyTrack } from "../../supabase/functions/spotify-sync/core.ts";
+import type { SpotifyTrack } from "./core.ts";
 
 /** Spotify's recently-played list leaves out skipped songs. Looking at the
  * player regularly shows them, as long as each look moves this state on. */

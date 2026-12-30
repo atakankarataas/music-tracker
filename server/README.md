@@ -39,8 +39,9 @@ cd /opt/muzik && docker compose run --rm ingest python ingest/import_history.py 
 ```
 
 Plays Spotify's live list holds but the export shows as under 30 seconds get that
-length, so they stay in the archive and stop counting. Exact rows replace the tracker's estimates. Estimates the export does not confirm
-are removed only when every file was imported. Running it twice changes nothing.
+length, so they stay in the archive and stop counting. Exact rows replace the tracker's
+estimates. Estimates the export does not confirm are removed only when every file was
+imported. Running it twice changes nothing.
 
 ## Leave plays out without deleting them
 
@@ -74,6 +75,19 @@ docker compose start web tracker
 **On a new server:** create `/opt/muzik/.env`, start `db`, run `server/roles.sql`
 (it needs the psql variables `owner_password` and `web_password`), restore as above,
 then deploy.
+
+## Work on the site from this computer
+
+The database has no open port, so reach it through SSH. This looks up its private address
+and keeps a tunnel on port 55433 until you stop it:
+
+```bash
+HOST=root@HOST; IP=$(ssh $HOST "docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' muzik-db") && ssh -N -L 127.0.0.1:55433:$IP:5432 $HOST
+```
+
+Put `WEB_DB_URI` in the local `.env` as shown in `.env.example`; the password is
+`DB_WEB_PASSWORD` in `/opt/muzik/.env`. This is the live database, not a copy: notes saved
+from the local site are real.
 
 ## Look at it
 

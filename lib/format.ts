@@ -19,7 +19,7 @@ const istanbulYearFormatter = new Intl.DateTimeFormat("en", {
 });
 
 // Every other date in the app is pinned to Europe/Istanbul. Reading years off a
-// bare Date would use the server's zone instead, which is UTC on Vercel and
+// bare Date would use the server's zone instead, which may be UTC and
 // silently shifts the answer around New Year.
 export function istanbulYear(value: string | Date = new Date()) {
   return Number(istanbulYearFormatter.format(new Date(value)));

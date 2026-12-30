@@ -195,23 +195,6 @@ export function prepare(
   return { plays: deduplicate(plays), credits };
 }
 
-export async function authorized(
-  header: string | null,
-  secret: string,
-): Promise<boolean> {
-  if (!header?.startsWith("Bearer ") || secret.length < 32) return false;
-  const encoder = new TextEncoder();
-  const [a, b] = await Promise.all(
-    [header.slice(7), secret].map((v) =>
-      crypto.subtle.digest("SHA-256", encoder.encode(v))
-    ),
-  );
-  const x = new Uint8Array(a), y = new Uint8Array(b);
-  let difference = 0;
-  for (let i = 0; i < x.length; i++) difference |= x[i] ^ y[i];
-  return difference === 0;
-}
-
 export function incomplete(
   result: HistoryResult,
   watermark: number | null,

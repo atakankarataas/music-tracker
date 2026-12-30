@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import {
-  authorized,
   deduplicate,
   fetchHistory,
   type HistoryItem,
@@ -127,13 +126,4 @@ Deno.test("Repeated cursors, malformed timestamps, page caps and unavailable old
       stopReason: "no more Spotify history",
     }, base - 60_000),
   );
-});
-
-Deno.test("Trigger credentials reject missing, wrong, short and different tokens", async () => {
-  const secret = "0123456789abcdef".repeat(4);
-  assert.equal(await authorized(null, secret), false);
-  assert.equal(await authorized("Bearer wrong", secret), false);
-  assert.equal(await authorized("Bearer " + secret, secret), true);
-  assert.equal(await authorized("Bearer " + secret + "x", secret), false);
-  assert.equal(await authorized("Bearer short", "short"), false);
 });

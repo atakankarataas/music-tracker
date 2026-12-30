@@ -24,7 +24,7 @@ const bricolage = localFont({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://atakanfm.vercel.app"),
+  metadataBase: new URL(process.env.SITE_URL ?? "http://127.0.0.1:3000"),
   title: { default: "atakan.fm", template: "%s · atakan.fm" },
   description: "A private record of a life in music.",
 };

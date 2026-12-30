@@ -20,11 +20,6 @@ reports/
 PROJE_ANALIZI.md
 UYGULAMA_DURUMU.md
 GITHUB_ACTIONS_SECENEKLERI.md
-# ~180 MB of raw Spotify export JSON. Already ingested into Supabase, and large
+# ~180 MB of raw Spotify export JSON. Already in the database, and large
 # enough that GitHub would warn on individual files; keep it out of the repo.
 Spotify Extended Streaming History/
-
-# Supabase local runtime secrets and CLI state.
-supabase/.temp/
-supabase/functions/.env*
-!supabase/functions/.env.example

@@ -22,18 +22,17 @@ function createClient() {
     ssl: connectionString.includes("sslmode=disable") ? false : "require",
     prepare: false,
     // A single slow page must not hold every other route behind it. Four
-    // connections is still deliberately small for Supabase's transaction
-    // pooler, while allowing navigation and health checks to proceed.
+    // connections leave room for the tracker and imports on the same database,
+    // while allowing navigation and health checks to proceed.
     max: 4,
     // With every connection busy, postgres.js sends the next query behind the
-    // running one. Supabase's transaction pooler can leave that query without
-    // an answer, and the page then loads forever. Zero makes it wait its turn.
+    // running one, where a slow query holds it up. Zero makes it wait its turn
+    // for a free connection instead.
     // This also turns off sql.begin, which then fails with UNSAFE_TRANSACTION.
     // Nothing here uses it; code that needs one should open its own client.
     ...NO_PIPELINE,
     connect_timeout: 10,
-    // Keep the Tokyo TLS connection warm during normal personal use. Opening a
-    // fresh Supavisor connection from Istanbul costs several seconds.
+    // Keep connections open between pages during normal personal use.
     idle_timeout: 300,
     keep_alive: 60,
     max_lifetime: 60 * 10,

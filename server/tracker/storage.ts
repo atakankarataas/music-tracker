@@ -3,7 +3,7 @@ import {
   type Credit,
   type Play,
   prepare,
-} from "../../supabase/functions/spotify-sync/core.ts";
+} from "./core.ts";
 import { observe, type Player, type Session, type Skipped } from "./watch.ts";
 
 /** Use the Python importer/tracker's lock, track identity and +/-3 second match.

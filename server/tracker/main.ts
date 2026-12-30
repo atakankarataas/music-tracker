@@ -9,7 +9,7 @@ import {
   incomplete,
   prepare,
   time,
-} from "../../supabase/functions/spotify-sync/core.ts";
+} from "./core.ts";
 import { createSpotify, RateLimited } from "./spotify.ts";
 import { storeBatch, storeLook } from "./storage.ts";
 import type { Player } from "./watch.ts";

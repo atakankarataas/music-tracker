@@ -4,7 +4,7 @@ import type { Sql } from "npm:postgres@3.4.9";
 import {
   type HistoryItem,
   prepare,
-} from "../../supabase/functions/spotify-sync/core.ts";
+} from "./core.ts";
 import { storeBatch, storeLook } from "./storage.ts";
 
 Deno.test({

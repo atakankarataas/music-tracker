@@ -16,10 +16,8 @@ export async function POST(request: NextRequest) {
   }
 
   if (!isSameOrigin(request)) return NextResponse.json({ error: "Invalid origin." }, { status: 403 });
-  // Both headers are set by the platform in front of the app: Vercel's own, and
-  // the own server's Caddy, which discards any value a visitor sends.
-  const ip = process.env.VERCEL ? request.headers.get("x-vercel-forwarded-for") ?? "unknown"
-    : process.env.SITE_URL ? request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() ?? "unknown" : "local";
+  // Set by the server's Caddy, which discards any value a visitor sends.
+  const ip = process.env.SITE_URL ? request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() ?? "unknown" : "local";
   const key = createHmac("sha256", password).update(ip).digest("hex");
   try {
     const [attempt] = await sql`SELECT public.music_login_allowed(${key}) AS allowed`;

@@ -31,7 +31,7 @@ export async function GET(request: Request) {
         (SELECT max(finished_at) FROM public.music_sync_runs WHERE status IN ('success','warning')) AS last_success,
         (SELECT status FROM public.music_sync_runs ORDER BY started_at DESC LIMIT 1) AS last_run_status,
         (SELECT source FROM public.music_sync_runs ORDER BY started_at DESC LIMIT 1) AS tracker_source,
-        (SELECT max(finished_at) > now() - CASE WHEN (SELECT source FROM public.music_sync_runs ORDER BY started_at DESC LIMIT 1) IN ('server','supabase_edge') THEN interval '10 minutes' ELSE interval '90 minutes' END FROM public.music_sync_runs
+        (SELECT max(finished_at) > now() - interval '10 minutes' FROM public.music_sync_runs
           WHERE status IN ('success','warning')) AS sync_recent,
         (SELECT max(played_at) FROM music_read.scrobbles) AS last_play,
         (SELECT count(*)::text FROM music_read.scrobbles) AS total_plays
@@ -57,7 +57,7 @@ export async function GET(request: Request) {
           lastPlayAt: row.last_play,
           totalPlays: Number(row.total_plays),
         } : {}),
-        region: process.env.VERCEL_REGION ?? (process.env.SITE_URL ? "own server" : "local"),
+        region: process.env.SITE_URL ? "own server" : "local",
         databaseRttMs: Number((performance.now() - startedAt).toFixed(1)),
         timestamp: new Date().toISOString(),
       },
@@ -68,7 +68,7 @@ export async function GET(request: Request) {
       {
         ok: false,
         database: "unreachable",
-        region: process.env.VERCEL_REGION ?? (process.env.SITE_URL ? "own server" : "local"),
+        region: process.env.SITE_URL ? "own server" : "local",
         timestamp: new Date().toISOString(),
       },
       { status: 503, headers: { "Cache-Control": "no-store" } },

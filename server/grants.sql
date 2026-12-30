@@ -1,4 +1,4 @@
--- What the site may touch. Matches the grants the migrations made on Supabase.
+-- What the site may touch. Mirrors the grants in db/migrations.
 REVOKE ALL ON ALL TABLES IN SCHEMA public, music_read FROM PUBLIC, music_web_reader;
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA music_read FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.music_login_allowed(text), public.music_song_title(text),

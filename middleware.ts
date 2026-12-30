@@ -11,9 +11,9 @@ export async function middleware(request: NextRequest) {
     return response;
   };
 
-  // No password configured → open access
+  // No password: open while developing, closed on the server.
   if (!password) {
-    if (process.env.VERCEL) {
+    if (process.env.SITE_URL) {
       return new NextResponse("Private site access has not been configured", {
         status: 503,
         headers: { "Cache-Control": "no-store" },
