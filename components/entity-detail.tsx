@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 
 import { LineChart } from "@/components/charts";
-import { Artwork, SectionHeader, Surface } from "@/components/ui";
+import { Artwork, PageWindow, SectionHeader, Surface } from "@/components/ui";
 import type { DetailData } from "@/lib/data";
 import {
   DETAIL_PERIODS,
@@ -79,7 +79,7 @@ function RankedList({
         const href = entityHref(kind, item.name, item.id);
         return (
           <li key={`${item.id ?? item.name}-${item.secondary ?? ""}-${index}`}>
-            <span className={styles.rank}>{String(index + 1).padStart(2, "0")}</span>
+            <span className={styles.rank}>{index + 1}.</span>
             <Link aria-label={item.name} className={styles.rowArtwork} href={href}>
               <Artwork kind={kind} src={item.imageUrl} />
             </Link>
@@ -124,7 +124,7 @@ function TrendBadge({ features }: { features: DetailPageFeatures }) {
 function Milestones({ features }: { features: DetailPageFeatures }) {
   const { achievements, nextMilestone } = features.legacy;
   return (
-    <Surface className={styles.milestoneSurface}>
+    <Surface>
       <SectionHeader title="Milestone ladder" detail="Lifetime listening landmarks" />
       {nextMilestone ? (
         <div className={styles.nextMilestone}>
@@ -252,15 +252,11 @@ export function EntityDetail({
 
   return (
     <div className={`page-stack ${styles.detailPage}`}>
-      <Breadcrumbs data={data} features={features} />
-
+      <PageWindow address={<Breadcrumbs data={data} features={features} />} icon={data.kind} title={data.title}>
       <section className={styles.hero}>
-        {/* The cover again, blurred, so each page takes on its own colour. */}
-        {data.imageUrl ? <div aria-hidden="true" className={styles.backdrop}><Artwork kind="album" size={48} src={data.imageUrl} /></div> : null}
         {/* The 196px hero image is the LCP element on every detail page. */}
         <div className={styles.heroArtwork}><Artwork kind={data.kind} priority size={196} src={data.imageUrl} /></div>
         <div className={styles.heroCopy}>
-          <span className="eyebrow">{data.kind} analysis</span>
           <h1>{data.title}</h1>
           {data.kind !== "artist" ? (
             <p className={styles.heroLinks}>
@@ -278,7 +274,7 @@ export function EntityDetail({
         </div>
       </section>
 
-      <nav aria-label="Listening period" className={styles.periods}>
+      <nav aria-label="Listening period" className="segmented">
         {DETAIL_PERIODS.map((period) => (
           <Link
             aria-current={features.period === period ? "page" : undefined}
@@ -291,8 +287,9 @@ export function EntityDetail({
           </Link>
         ))}
       </nav>
+      </PageWindow>
 
-      <section className={styles.metrics}>
+      <Surface icon="library" title={`${data.title} in numbers`}><div className={styles.metrics}>
         <MetricCard
           detail={features.period === "all" ? "Complete listening history" : `Across the last ${detailPeriodLabel(features.period)}`}
           label={`${features.periodLabel} plays`}
@@ -305,20 +302,18 @@ export function EntityDetail({
           value={features.peak?.label ?? "—"}
         />
         <MetricCard detail={catalogDetail} label={data.kind === "track" ? "Active days" : "Catalog reach"} value={catalogValue} />
-      </section>
+      </div></Surface>
 
-      <Surface className={styles.chartSurface}>
-        <div className={styles.chartHeading}>
+      <Surface>
           <SectionHeader
             detail={features.period === "all" ? "Lifetime listening volume by month" : `${features.periodLabel} listening volume by ${features.chartMode}`}
             title="Listening history"
           />
           <TrendBadge features={features} />
-        </div>
         <LineChart data={features.chart} />
       </Surface>
 
-      <section className={styles.insights} aria-label="Lifetime insights">
+      <Surface icon="trophy" title="Lifetime insights"><div className={styles.insights}>
         {features.legacy.insights.map((insight) => (
           <div className={styles.insightCard} key={insight.label}>
             <span>{insight.label}</span>
@@ -326,7 +321,7 @@ export function EntityDetail({
             <small>{insight.sub}</small>
           </div>
         ))}
-      </section>
+      </div></Surface>
 
       {data.kind === "artist" ? (
         <div className={styles.twoColumn}>
@@ -352,14 +347,13 @@ export function EntityDetail({
       ) : null}
 
       {data.kind === "track" && context.albumName ? (
-        <Surface className={styles.contextSurface}>
+        <Surface icon="album" title="From this album"><div className={styles.contextSurface}>
           <Disc3 aria-hidden="true" size={21} />
           <div>
-            <span>Album context</span>
             <Link href={albumHref(context.albumName, context.albumId)}>{context.albumName}</Link>
             <small>by <Link href={artistHref(context.artistName)}>{context.artistName}</Link></small>
           </div>
-          <ChevronRight aria-hidden="true" size={17} />
+          </div>
         </Surface>
       ) : null}
 

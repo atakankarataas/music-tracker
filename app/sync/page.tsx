@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { getBackupStatus, getSyncStatus } from "@/lib/discovery";
 import { sql } from "@/lib/db";
 import { PageHeader, Surface, SectionHeader, StatTile } from "@/components/ui";
@@ -80,11 +79,12 @@ export default async function SyncPage() {
   return (
     <div className="page-stack">
       <PageHeader
-        eyebrow="Archive health"
+        icon="sync"
+        windowTitle="Sync Center"
         title="Is everything arriving?"
         description="Successful sync time and your last listen are separate signals."
       />
-      <section className="stats-grid">
+      <Surface icon="library" title="Archive health"><div className="stats-grid">
         <StatTile
           label="Last successful sync"
           value={data.last_success ? formatRelativeDate(data.last_success) : "Waiting for first run"}
@@ -102,7 +102,7 @@ export default async function SyncPage() {
           label="Tracker"
           value={data.sync_recent === true && data.latest?.status !== "failed" ? "Running" : "Needs attention"}
         />
-      </section>
+      </div></Surface>
       <Surface>
         <SectionHeader title="Recent activity" />
         {recentChecks.length > 0 ? (
@@ -174,9 +174,6 @@ export default async function SyncPage() {
           Spotify’s list holds only the latest 50 plays, and offline listening shows up in an export. Importing an Extended Streaming History export reconciles older gaps.
         </p>
       </Surface>
-      <Link className={`quiet-link ${styles.backLink}`} href="/">
-        Back to overview
-      </Link>
     </div>
   );
 }

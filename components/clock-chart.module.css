@@ -1,13 +1,14 @@
-.clock { position: relative; width: min(100%, 340px); margin: 0 auto; border-radius: 50%; }
+/* A green dial on a black screen, like the other charts. */
+.clock { position: relative; width: min(100%, 340px); margin: 0 auto; padding: 8px; border: 2px solid; border-color: #6e6e64 #fff #fff #6e6e64; border-radius: 50%; background: #000; color: #a9f7b5; }
 .clock svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; }
-.clock text { fill: var(--text-tertiary); font-size: 12px; font-variant-numeric: tabular-nums; }
-.guide { fill: none; stroke: var(--border-subtle); stroke-width: 1; }
+.clock text { fill: #a9f7b5; font-size: 12px; font-variant-numeric: tabular-nums; }
+.guide { fill: none; stroke: #0a5a1f; stroke-width: 1; }
 .target { fill: transparent; }
-.bar { fill: color-mix(in oklch, var(--text-secondary) 55%, var(--surface)); transition: fill 160ms var(--ease-standard); }
-.clock g[data-active] .bar { fill: var(--accent); }
-.clock g[data-active] .target { fill: color-mix(in oklch, var(--accent) 8%, transparent); }
+.bar { fill: #159133; transition: fill 160ms var(--ease-standard); }
+.clock g[data-active] .bar { fill: #ffe14d; }
+.clock g[data-active] .target { fill: #ffe14d22; }
 .reading { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; margin: 0; pointer-events: none; }
-.reading small, .reading span { color: var(--text-secondary); font-size: 11px; font-variant-numeric: tabular-nums; }
-.reading strong { font-family: var(--font-heading); font-size: 24px; font-weight: 600; line-height: 1.25; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.reading small, .reading span { color: inherit; font-size: 12px; font-variant-numeric: tabular-nums; }
+.reading strong { color: #2dfc4e; font: 400 44px/.9 var(--font-digits); font-variant-numeric: tabular-nums; }
 
 @media (prefers-reduced-motion: reduce) { .bar { transition: none; } }

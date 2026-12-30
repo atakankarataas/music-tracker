@@ -11,14 +11,13 @@
 .groupHeading {
   margin: 0 0 8px;
   color: var(--text-tertiary);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.055em;
-  text-transform: uppercase;
 }
 
 .compactList {
-  margin-inline: -8px;
+  border: 1px solid var(--border-strong);
+  background: #fff;
 }
 
 .compactRow {
@@ -31,12 +30,10 @@
   transition: background 160ms var(--ease-standard);
 }
 
-.compactRow:hover {
-  background: var(--raised);
-}
-
-.compactRow + .compactRow {
-  border-top: 1px solid color-mix(in oklch, var(--border-subtle) 65%, transparent);
+.compactRow:hover,
+.compactRow:hover :is(small, .compactCount) {
+  background: var(--select);
+  color: #fff;
 }
 
 .compactCopy {
@@ -50,14 +47,14 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .compactCopy small,
 .compactCount {
   overflow: hidden;
   color: var(--text-tertiary);
-  font-size: 11px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -79,19 +76,16 @@
   align-items: center;
   gap: 14px;
   padding: 15px 16px;
-  border: 1px solid color-mix(in oklch, var(--accent) 42%, var(--border-subtle));
-  border-radius: var(--radius-lg);
-  background:
-    linear-gradient(135deg, color-mix(in oklch, var(--accent) 8%, var(--surface)), var(--surface) 60%);
+  border: 3px solid var(--frame);
+  background: #fff;
+  box-shadow: 3px 4px 14px #0006;
   transition:
     border-color 160ms var(--ease-standard),
     background 160ms var(--ease-standard);
 }
 
 .bestMatch:hover {
-  border-color: color-mix(in oklch, var(--accent) 70%, var(--border-strong));
-  background:
-    linear-gradient(135deg, color-mix(in oklch, var(--accent) 12%, var(--raised)), var(--raised) 62%);
+  background: #fffbe9;
 }
 
 .bestMatchCopy {
@@ -103,10 +97,8 @@
 
 .bestMatchEyebrow {
   color: var(--accent);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.055em;
-  text-transform: uppercase;
 }
 
 .bestMatchName {
@@ -142,7 +134,10 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 2px 4px;
-  margin-inline: -6px;
+  width: fit-content;
+  padding: 0 6px;
+  border: 1px solid #000;
+  background: #ffffe1;
 }
 
 .jumpLink {
@@ -154,7 +149,7 @@
   border-radius: var(--radius-sm);
   color: var(--text-secondary);
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 400;
   transition: color 160ms var(--ease-standard), background 160ms var(--ease-standard);
 }
 

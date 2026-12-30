@@ -3,7 +3,7 @@ import Image from "next/image";
 import { ArrowUpRight, Disc3 } from "lucide-react";
 import { getWrappedData } from "@/lib/wrapped";
 import { wrappedRange } from "@/lib/periods";
-import { Artwork, EntityList, Surface, SectionHeader, StatTile } from "@/components/ui";
+import { Artwork, EntityList, PageWindow, Surface, SectionHeader, StatTile } from "@/components/ui";
 import { LineChart } from "@/components/charts";
 import { PlaylistExport } from "@/components/playlist-export";
 import { WrappedControls } from "@/components/wrapped-controls";
@@ -23,14 +23,15 @@ export default async function WrappedPage({ searchParams }: { searchParams: Prom
   const href = (mode: string) => `/library?${new URLSearchParams({ mode, period: "custom", start, end, ranking: "wrapped" })}`;
   const artistHref = (name: string) => `/library?${new URLSearchParams({ mode: "tracks", period: "custom", start, end, ranking: "wrapped", filter_type: "artist", filter_value: name })}`;
   return <div className="page-stack">
-    <div className={styles.topline}><span><Disc3 size={16} /> WRAPPED RECONSTRUCTION</span><WrappedControls key={year} year={year} years={years} className={styles.yearPicker} /></div>
+    <PageWindow address={`C:\\Music\\Wrapped\\${year}`} icon="wrapped" title={`Wrapped ${year}`}>
+    <div className={styles.topline}><WrappedControls key={year} year={year} years={years} className={styles.yearPicker} /></div>
     <header className={styles.hero}>
-      <div className={styles.heroCopy}><p>EVERY PLAY LEFT A LITTLE TRACE.</p><h1>Your {year}.<br /><em>{end < cutoff ? "So far." : "On repeat."}</em></h1><div>{formatDate(start)} — {formatDate(end)}</div><a href="#year-rankings" className={styles.heroButton}>Explore your top 10 <ArrowUpRight size={18} /></a></div>
+      <div className={styles.heroCopy}><h1>Your {year}.<br /><em>{end < cutoff ? "So far." : "On repeat."}</em></h1><div>{formatDate(start)} — {formatDate(end)}</div><a href="#year-rankings" className={styles.heroButton}>Explore your top 10 <ArrowUpRight size={18} /></a></div>
       <div className={styles.mosaic} aria-label="Albums that shaped your year">{data.topAlbums.slice(0, 9).map((album, i) => <div key={`${album.id}-${i}`}>{album.imageUrl ? <Image src={album.imageUrl} alt={`${album.name} — ${album.secondary}`} width={100} height={100} sizes="100px" priority={i < 3} /> : <Disc3 size={60} />}</div>)}{!data.topAlbums.length && <div className={styles.emptyCover}><Disc3 size={72} /><span>Your soundtrack starts here</span></div>}</div>
-      <span className={styles.heroStamp}>VOL. {String(year).slice(-2)} / ATAKAN.FM</span>
     </header>
-    <section className="stats-grid"><StatTile label="Plays" value={formatNumber(data.totalPlays)} /><StatTile label="Different artists" value={formatNumber(artistCount)} /><StatTile label="Tracks in rotation" value={formatNumber(data.tracks)} /><StatTile label="Days with music" value={formatNumber(data.activeDays)} /></section>
-    {!!topArtists.length && <section><div className={styles.sectionTitle}><span>THE ONES YOU CAME BACK TO</span><h2>Your main characters.</h2></div><div className={styles.podium}>{topArtists.slice(0, 3).map((item, i) => <Link href={artistHref(item.name)} className={styles.artist} key={item.name}><Artwork src={item.imageUrl} kind="artist" size={i === 0 ? 112 : 72} /><span className={styles.rank}>0{i + 1}</span><div className={styles.artistCopy}><span>{i === 0 ? "YOUR HEADLINER" : "ON HEAVY ROTATION"}</span><h3>{item.name}</h3><p>{formatNumber(item.plays)} plays</p></div><ArrowUpRight size={22} aria-hidden="true" /></Link>)}</div></section>}
+    </PageWindow>
+    <Surface icon="library" title="Your year in numbers"><div className="stats-grid"><StatTile label="Plays" value={formatNumber(data.totalPlays)} /><StatTile label="Different artists" value={formatNumber(artistCount)} /><StatTile label="Tracks in rotation" value={formatNumber(data.tracks)} /><StatTile label="Days with music" value={formatNumber(data.activeDays)} /></div></Surface>
+    {!!topArtists.length && <Surface title="Your main characters"><div className={styles.podium}>{topArtists.slice(0, 3).map((item, i) => <Link href={artistHref(item.name)} className={styles.artist} key={item.name}><Artwork src={item.imageUrl} kind="artist" size={i === 0 ? 112 : 72} /><span className={styles.rank}>{i + 1}</span><div className={styles.artistCopy}><span>{i === 0 ? "Your headliner" : "On heavy rotation"}</span><h3>{item.name}</h3><p>{formatNumber(item.plays)} plays</p></div></Link>)}</div></Surface>}
     <Surface><SectionHeader title="The shape of your year" detail="Every rise, every quiet month. Ranked by recorded plays." /><LineChart data={data.activity} /></Surface>
     <div id="year-rankings" className={styles.rankings}>
       <Surface>
@@ -47,6 +48,6 @@ export default async function WrappedPage({ searchParams }: { searchParams: Prom
         <EntityList items={data.topAlbums.slice(0, 10)} kind="album" />
       </Surface>
     </div>
-    <p className="feature-footnote">{estimated ? "The 12 November cutoff is an estimate; Spotify said only “mid-November” for this year." : `Uses the dates Spotify published for ${year}: 1 January to ${formatDate(cutoff)}.`} Albums are ranked by plays, while Spotify also weighs how much of the album you heard, so that list can differ. <Link href={`/?period=custom&start=${start}&end=${year}-12-31`}>Browse any date range ↗</Link></p>
+    <Surface icon="help" title="About these numbers"><p className="feature-footnote">{estimated ? "The 12 November cutoff is an estimate; Spotify said only “mid-November” for this year." : `Uses the dates Spotify published for ${year}: 1 January to ${formatDate(cutoff)}.`} Albums are ranked by plays, while Spotify also weighs how much of the album you heard, so that list can differ. <Link href={`/?period=custom&start=${start}&end=${year}-12-31`}>Browse any date range ↗</Link></p></Surface>
   </div>;
 }

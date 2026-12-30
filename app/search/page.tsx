@@ -53,12 +53,14 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
 
     return (
       <div className="page-stack">
-        <PageHeader eyebrow="Find" title="Search" description="Search across your complete listening history." />
+        <PageHeader icon="search" windowTitle="Search" title="What are you looking for?" description="Search across your complete listening history.">
         <form action="/search" className="search-field search-field-large">
           <Search aria-hidden="true" size={19} strokeWidth={1.5} />
           <label className="sr-only" htmlFor="search-query">Search archive</label>
           <input autoFocus defaultValue={query} id="search-query" name="q" placeholder="Artist, album or track" type="search" />
+        <button type="submit">Search</button>
         </form>
+        </PageHeader>
 
         {hasRepeat ? (
           <Surface>
@@ -101,12 +103,14 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
 
   return (
     <div className="page-stack">
-      <PageHeader eyebrow="Find" title="Search" description="Search across your complete listening history." />
+      <PageHeader icon="search" windowTitle="Search" title="What are you looking for?" description="Search across your complete listening history.">
       <form action="/search" className="search-field search-field-large">
         <Search aria-hidden="true" size={19} strokeWidth={1.5} />
         <label className="sr-only" htmlFor="search-query">Search archive</label>
         <input autoFocus defaultValue={query} id="search-query" name="q" placeholder="Artist, album or track" type="search" />
-      </form>
+      <button type="submit">Search</button>
+        </form>
+        </PageHeader>
 
       {!hasResults ? (
         <EmptyState title="No results" detail={`Nothing in your archive matches “${trimmedQuery}”.`} />

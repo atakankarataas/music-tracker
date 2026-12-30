@@ -1,8 +1,6 @@
 "use client";
 
-import Image from "next/image";
-import { AudioLines } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type NowPlayingData = {
   isPlaying: boolean;
@@ -13,8 +11,18 @@ type NowPlayingData = {
   durationMs: number;
 };
 
+function clock(ms: number) {
+  const seconds = Math.floor(ms / 1000);
+  return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+/** What is playing now, as a little skinned player that can be moved around. */
 export function NowPlaying() {
   const [data, setData] = useState<NowPlayingData | null>(null);
+  // Until the button is used, phones get the small version and computers the full one.
+  const [choice, setChoice] = useState<boolean | null>(null);
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const drag = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -53,30 +61,49 @@ export function NowPlaying() {
     };
   }, []);
 
+  // Spotify is asked every 15 seconds; the counter runs on its own in between.
+  const playing = data !== null;
+  useEffect(() => {
+    if (!playing) return;
+    const timer = window.setInterval(() => setData((current) => current && {
+      ...current, progressMs: Math.min(current.durationMs, current.progressMs + 1000),
+    }), 1000);
+    return () => window.clearInterval(timer);
+  }, [playing]);
+
   if (!data) return null;
+
+  const shade = choice ?? window.innerWidth <= 720;
 
   const progress = data.durationMs
     ? Math.min(100, Math.max(0, (data.progressMs / data.durationMs) * 100))
     : 0;
 
   return (
-    <>
-      {/* The card is fixed to the bottom-right, so without this reserve it
-          covers whatever content happens to end the page. */}
-      <div className="now-playing-reserve" aria-hidden="true" />
-      <aside className="now-playing" aria-label="Now playing">
-        {data.imageUrl ? (
-          <Image alt="" height={44} src={data.imageUrl} width={44} />
-        ) : (
-          <span className="now-playing-placeholder"><AudioLines size={18} /></span>
-        )}
-        <div className="now-playing-copy">
-          <span className="eyebrow"><i /> Now playing</span>
-          <strong>{data.track}</strong>
-          <small>{data.artist}</small>
-          <span className="progress-track"><span style={{ width: `${progress}%` }} /></span>
+    <aside aria-label="Now playing" className="player" data-shade={shade || undefined} style={{ translate: `${offset.x}px ${offset.y}px` }}>
+      <div
+        className="player-title"
+        onPointerDown={(event) => {
+          if (event.pointerType === "touch" || (event.target as HTMLElement).closest("button")) return;
+          drag.current = { x: event.clientX - offset.x, y: event.clientY - offset.y };
+          event.currentTarget.setPointerCapture(event.pointerId);
+        }}
+        onPointerMove={(event) => {
+          if (drag.current) setOffset({ x: event.clientX - drag.current.x, y: event.clientY - drag.current.y });
+        }}
+        onPointerUp={() => { drag.current = null; }}
+      >
+        <span>ATAKAN.FM</span>
+        <button aria-expanded={!shade} aria-label={shade ? "Show the full player" : "Shrink the player"} onClick={() => setChoice(!shade)} type="button">{shade ? "▴" : "▾"}</button>
+      </div>
+      <div className="player-body">
+        <div className="player-lcd">
+          <strong className="player-time">{clock(data.progressMs)}</strong>
+          <span aria-hidden="true" className="player-bars">{Array.from({ length: 14 }, (_, index) => <i key={index} style={{ animationDelay: `${-(index * 7 % 13) / 9}s`, animationDuration: `${0.7 + (index * 5 % 7) / 10}s` }} />)}</span>
         </div>
-      </aside>
-    </>
+        <div className="player-song"><strong>{data.track}</strong><small>{data.artist} ({clock(data.durationMs)})</small></div>
+        <span className="player-seek"><i style={{ left: `${progress}%` }} /></span>
+      </div>
+    </aside>
   );
 }

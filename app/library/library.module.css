@@ -6,21 +6,20 @@
   align-items: center;
   gap: 10px;
   padding: 12px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
+  border: 1px solid #919b9c;
+  background: var(--face-light);
 }
 
 .search,
 .select {
   min-width: 0;
-  min-height: 40px;
+  min-height: 30px;
   display: flex;
   align-items: center;
   gap: 9px;
   padding: 0 12px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 9px;
+  border: 1px solid var(--border-strong);
+  
   background: var(--recessed);
   color: var(--text-tertiary);
   transition: border-color 160ms var(--ease-standard);
@@ -81,48 +80,6 @@
   transition: opacity 120ms linear;
 }
 
-.periods {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 3px;
-  padding: 3px;
-  border-radius: 9px;
-  background: var(--recessed);
-  overflow-x: auto;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-}
-
-.periods::-webkit-scrollbar {
-  display: none;
-}
-
-.periods button {
-  min-width: 42px;
-  min-height: 34px;
-  flex: 0 0 auto;
-  padding: 0 9px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--text-tertiary);
-  font-size: 11px;
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: color 160ms var(--ease-standard), background 160ms var(--ease-standard);
-}
-
-.periods button:hover {
-  color: var(--text-primary);
-}
-
-.periods button[data-active] {
-  background: var(--raised);
-  color: var(--accent);
-}
-
 .moreFilters {
   grid-column: 1 / -1;
   min-width: 0;
@@ -165,37 +122,16 @@
   cursor: pointer;
 }
 
-.save {
-  min-height: 40px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 0 14px;
-  border: 1px solid var(--border-strong);
-  border-radius: 9px;
-  background: var(--raised);
-  color: var(--text-primary);
-  font-size: 12px;
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.save:hover {
-  background: color-mix(in oklch, var(--raised) 84%, var(--text-primary) 5%);
-}
-
 .customDates {
   min-width: 0;
-  min-height: 40px;
+  min-height: 30px;
   margin-left: auto;
   display: flex;
   align-items: center;
   gap: 7px;
   padding: 0 5px 0 11px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 9px;
+  border: 1px solid var(--border-strong);
+  
   background: var(--recessed);
   color: var(--text-quaternary);
 }
@@ -214,8 +150,7 @@
   outline: 0;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 11px;
-  color-scheme: dark;
+  font-size: 12px;
 }
 
 .customDates input:focus-visible {
@@ -225,40 +160,22 @@
 }
 
 .customDates > span {
-  font-size: 10px;
-}
-
-.customDates > button {
-  min-height: 28px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 7px;
-  background: var(--raised);
-  color: var(--text-primary);
-  font-size: 11px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.customDates > button:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
+  font-size: 12px;
 }
 
 .dateError {
   grid-column: 1 / -1;
   margin: 0;
-  color: var(--accent);
-  font-size: 12px;
+  color: #a01a00;
   text-align: right;
 }
 
 .countingNote {
   min-width: 0;
   padding: 12px 16px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  background: #ffffe1;
+  box-shadow: 2px 3px 6px #0005;
   color: var(--text-secondary);
   font-size: 13px;
   line-height: 1.6;
@@ -332,29 +249,15 @@
     margin-right: -8px;
   }
 
-  .periods {
-    height: 40px;
-    padding: 0;
-    gap: 4px;
-    align-items: stretch;
-  }
-
-  .periods button {
-    min-width: 46px;
-    min-height: 40px;
-    padding: 0 12px;
-    font-size: 12px;
-  }
-
-  .moreSummary {
+      .moreSummary {
     min-height: 40px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
     padding: 0 12px;
-    border: 1px solid var(--border-subtle);
-    border-radius: 9px;
+    border: 1px solid var(--border-strong);
+    
     background: var(--recessed);
     color: var(--text-secondary);
     font-size: 13px;
@@ -430,7 +333,6 @@
 @media (prefers-reduced-motion: reduce) {
   .search,
   .select,
-  .periods button,
   .periodsWrap[data-busy],
   .moreChevron {
     transition: none;

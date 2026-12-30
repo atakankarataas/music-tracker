@@ -2,29 +2,34 @@ import Image from "next/image";
 import Link from "next/link";
 import { Disc3, Music2, User } from "lucide-react";
 
+import { Window } from "@/components/window";
+import { WindowToolbar } from "@/components/window-toolbar";
+import { iconFor, XpIcon, type IconName } from "@/components/xp-icon";
 import { entityHref, formatNumber, formatRelativeDate } from "@/lib/format";
 import type { EntityItem, RecentPlay } from "@/lib/data";
 
-export function PageHeader({
-  eyebrow,
+/** Title bar, optional information strip and window buttons around a section.
+ * Pass `title` here, or put a SectionHeader first in the children. */
+export function Surface({
+  children,
+  className = "",
   title,
-  description,
-  action,
+  detail,
+  href,
+  icon,
 }: {
-  eyebrow?: string;
-  title: string;
-  description?: string;
-  action?: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
+  title?: string;
+  detail?: string;
+  href?: string;
+  icon?: IconName;
 }) {
   return (
-    <header className="page-header">
-      <div>
-        {eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}
-        <h1>{title}</h1>
-        {description ? <p className="page-description">{description}</p> : null}
-      </div>
-      {action ? <div className="page-action">{action}</div> : null}
-    </header>
+    <Window className={className}>
+      {title ? <SectionHeader detail={detail} href={href} icon={icon} title={title} /> : null}
+      {children}
+    </Window>
   );
 }
 
@@ -32,30 +37,81 @@ export function SectionHeader({
   title,
   detail,
   href,
+  icon,
 }: {
   title: string;
   detail?: string;
   href?: string;
+  icon?: IconName;
 }) {
   return (
     <div className="section-header">
-      <div>
-        <h2>{title}</h2>
-        {detail ? <p>{detail}</p> : null}
-      </div>
-      {href ? <Link href={href}>View all</Link> : null}
+      <div className="title-bar"><XpIcon name={icon ?? iconFor(title)} /><h2>{title}</h2></div>
+      {detail || href ? (
+        <div className="window-strip">
+          {detail ? <p>{detail}</p> : null}
+          {href ? <Link href={href}>View all</Link> : null}
+        </div>
+      ) : null}
     </div>
   );
 }
 
-export function Surface({
-  children,
+/** The main window of a page, with a toolbar and an address bar. */
+export function PageWindow({
+  title,
+  icon,
+  address,
+  home = false,
   className = "",
+  children,
 }: {
-  children: React.ReactNode;
+  title: string;
+  icon: IconName;
+  address: React.ReactNode;
+  home?: boolean;
   className?: string;
+  children: React.ReactNode;
 }) {
-  return <section className={`surface ${className}`.trim()}>{children}</section>;
+  return (
+    <Window className={`page-window ${className}`.trim()} home={home} page>
+      <div className="section-header">
+        <div className="title-bar"><XpIcon name={icon} /><span>{title}</span></div>
+        <WindowToolbar address={address} />
+      </div>
+      {children}
+    </Window>
+  );
+}
+
+export function PageHeader({
+  windowTitle,
+  icon,
+  title,
+  description,
+  action,
+  children,
+}: {
+  windowTitle: string;
+  icon: IconName;
+  title: string;
+  description?: string;
+  action?: React.ReactNode;
+  children?: React.ReactNode;
+}) {
+  return (
+    <PageWindow address={`C:\\Music\\${windowTitle}`} icon={icon} title={windowTitle}>
+      <header className="page-header">
+        <XpIcon name={icon} size={48} />
+        <div>
+          <h1>{title}</h1>
+          {description ? <p className="page-description">{description}</p> : null}
+        </div>
+        {action ? <div className="page-action">{action}</div> : null}
+      </header>
+      {children}
+    </PageWindow>
+  );
 }
 
 export function StatTile({
@@ -142,7 +198,7 @@ export function EntityList({
           href={itemHref ? itemHref(item) : entityHref(kind, item.name, item.id)}
           key={`${item.id ?? item.name}-${item.secondary ?? ""}`}
         >
-          <span className="rank">{String(index + 1).padStart(2, "0")}</span>
+          <span className="rank">{index + 1}.</span>
           <Artwork kind={kind} src={item.imageUrl} />
           <span className="entity-copy">
             <strong>{item.name}</strong>

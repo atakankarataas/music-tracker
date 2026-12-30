@@ -43,8 +43,8 @@ export function LoginForm() {
   }
 
   return (
-    <form className={styles["login-form"]} onSubmit={handleSubmit}>
-      {error && <p className={styles["error-msg"]} role="alert">{error}</p>}
+    <form className={styles.form} onSubmit={handleSubmit}>
+      {error && <p className={styles.error} role="alert">{error}</p>}
 
       <div className={styles.field}>
         <label htmlFor="login-username">Username</label>
@@ -52,7 +52,6 @@ export function LoginForm() {
           id="login-username"
           name="username"
           type="text"
-          placeholder="username"
           autoComplete="username"
           autoCapitalize="off"
           required
@@ -65,14 +64,13 @@ export function LoginForm() {
           id="login-password"
           name="password"
           type="password"
-          placeholder="••••••••"
           autoComplete="current-password"
           required
         />
       </div>
 
       <button
-        className={styles["submit-btn"]}
+        className={styles.submit}
         type="submit"
         disabled={loading}
       >

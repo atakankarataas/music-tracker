@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowDownRight, ArrowUpRight, CalendarRange } from "lucide-react";
 
 import { LineChart } from "@/components/charts";
-import { Artwork, EntityList, RecentList, SectionHeader, SegmentedControl, Surface } from "@/components/ui";
+import { Artwork, EntityList, PageWindow, RecentList, SectionHeader, SegmentedControl, Surface } from "@/components/ui";
 import { formatDate, formatNumber } from "@/lib/format";
 import { getHomePeriodData, parseHomePeriod, type HomePeriod } from "@/lib/home-features";
 import { getLegacyHomeFeatures } from "@/lib/legacy-features";
@@ -67,6 +67,7 @@ export default async function HomePage({
 
   return (
     <div className="page-stack">
+      <PageWindow address="C:\Music" home icon="home" title="My Music">
       <header className={styles.intro}>
         <div>
           <h1>Music, over time.</h1>
@@ -92,12 +93,11 @@ export default async function HomePage({
           </div>
         </details>
       </div>
+      </PageWindow>
 
-      <Surface className={styles.hero}>
-        {/* The period's top artist, blurred, gives each range its own colour. */}
-        {range.topArtists[0]?.imageUrl ? <div aria-hidden="true" className={styles.backdrop}><Artwork kind="album" size={48} src={range.topArtists[0].imageUrl} /></div> : null}
+      <Surface icon="insights" title={heroLabel}>
+        <div className={styles.hero}>
         <div className={styles.heroCopy} data-hero>
-          <h2>{heroLabel}</h2>
           <p><strong>{formatNumber(range.totalPlays)}</strong> {range.totalPlays === 1 ? "play" : "plays"}</p>
           <span>{formatNumber(range.artists)} artists · {formatNumber(range.tracks)} tracks</span>
           {/* This month says nothing about a range picked from the past. */}
@@ -112,6 +112,7 @@ export default async function HomePage({
           )}
         </div>
         {range.activity.length ? <LineChart data={range.activity} /> : <p className={styles.muted}>No plays in this range.</p>}
+        </div>
       </Surface>
 
       <HomeTops

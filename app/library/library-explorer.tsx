@@ -17,7 +17,7 @@ import {
 import { useEffect, useRef, useState, useTransition, type CSSProperties } from "react";
 
 import styles from "@/app/library/library.module.css";
-import { Artwork } from "@/components/ui";
+import { Artwork, PageWindow, Surface } from "@/components/ui";
 import { entityHref, formatNumber } from "@/lib/format";
 
 export type LibraryMode = "scrobbles" | "artists" | "albums" | "tracks";
@@ -259,7 +259,7 @@ export function LibraryExplorer({ data, state }: { data: LibraryViewData; state:
 
   const showRelated = Boolean(data.headerInfo)
     && ((state.filterType === "artist" && state.mode === "artists") || state.filterType === "album");
-  const resultLabel = `${formatNumber(data.totalItems)} ${MODES.find((mode) => mode.value === state.mode)?.label.toLowerCase()}`;
+  const resultLabel = `${formatNumber(data.totalItems)} ${state.mode === "scrobbles" ? "plays" : MODES.find((mode) => mode.value === state.mode)?.label.toLowerCase()}`;
   const maxChartValue = Math.max(...data.chart.map((point) => point.value), 1);
   const customDateError = customStart && customEnd && customStart > customEnd;
 
@@ -305,6 +305,7 @@ export function LibraryExplorer({ data, state }: { data: LibraryViewData; state:
         </div>
       ) : null}
 
+      <PageWindow address={`C:\\Music\\Library\\${MODES.find((mode) => mode.value === state.mode)?.label ?? ""}`} icon="library" title={data.headerInfo?.title ?? "Library"}>
       <div className="library-heading-row">
         <div className="library-heading-copy">
           {state.filterType ? (
@@ -316,7 +317,7 @@ export function LibraryExplorer({ data, state }: { data: LibraryViewData; state:
               <ArrowLeft aria-hidden="true" size={16} />
               Back to library
             </button>
-          ) : <p className="eyebrow">Collection</p>}
+          ) : null}
           <h1>{data.headerInfo?.title ?? "Library"}</h1>
           <p className="page-description">
             {data.headerInfo
@@ -372,7 +373,7 @@ export function LibraryExplorer({ data, state }: { data: LibraryViewData; state:
         </div>
 
         <div className={styles.periodsWrap} data-busy={isPending || undefined}>
-          <div className={styles.periods} role="group" aria-label="Quick date ranges">
+          <div className="segmented" role="group" aria-label="Quick date ranges">
             {PERIODS.map((period) => (
               <button
                 aria-pressed={state.period === period.value}
@@ -455,16 +456,14 @@ export function LibraryExplorer({ data, state }: { data: LibraryViewData; state:
           </div>
         </section>
       ) : null}
+      </PageWindow>
 
       <div className="library-layout">
-        <section className="library-results surface">
-          <div className="library-section-heading">
-            <div>
-              <p className="eyebrow">{data.headerInfo?.subtitle ?? "Results"}</p>
-              <h2>{showRelated ? "Related listening" : state.mode === "scrobbles" ? "Listening history" : `${state.mode[0].toUpperCase()}${state.mode.slice(1)}`}</h2>
-            </div>
-            {!showRelated ? <span>{resultLabel}</span> : null}
-          </div>
+        <Surface
+          className="library-results"
+          detail={showRelated ? data.headerInfo?.subtitle ?? undefined : resultLabel}
+          title={showRelated ? "Related listening" : state.mode === "scrobbles" ? "Listening history" : `${state.mode[0].toUpperCase()}${state.mode.slice(1)}`}
+        >
 
           {showRelated ? (
             <RelatedLists
@@ -504,18 +503,13 @@ export function LibraryExplorer({ data, state }: { data: LibraryViewData; state:
               </button>
             </nav>
           ) : null}
-        </section>
+        </Surface>
 
-        <aside className="library-activity surface">
-          <div className="library-section-heading">
-            <div>
-              <p className="eyebrow">Activity</p>
-              <h2>Listening over time</h2>
-            </div>
+        <Surface className="library-activity" title="Listening over time">
+          <div className="library-activity-body">
             {state.period === "custom" ? (
-              <button onClick={() => navigate({ period: "30d", start: "", end: "", page: 1 })} type="button">Reset</button>
+              <button onClick={() => navigate({ period: "30d", start: "", end: "", page: 1 })} type="button">Reset dates</button>
             ) : null}
-          </div>
           {activeChartPoint ? (
             <div
               className="chart-tooltip library-chart-tooltip"
@@ -558,7 +552,8 @@ export function LibraryExplorer({ data, state }: { data: LibraryViewData; state:
             <div className="library-chart-empty">No activity in this range.</div>
           )}
           <p className="library-chart-note">Select any bar to inspect that day, month or year.</p>
-        </aside>
+          </div>
+        </Surface>
       </div>
 
       <details className={styles.countingNote}>
@@ -596,7 +591,7 @@ function LibraryRows({
             className={isScrobble ? "library-row library-row-scrobble" : "library-row"}
             key={`${item.title}-${item.subtitle ?? ""}-${item.date ?? rank}-${index}`}
           >
-            {!isScrobble ? <span className="library-rank">{String(rank).padStart(2, "0")}</span> : null}
+            {!isScrobble ? <span className="library-rank">{rank}.</span> : null}
             <Link aria-label={`Open ${item.title}`} href={itemHref(item, mode)}>
               <Artwork kind={kind} size={44} src={item.imageUrl} />
             </Link>
