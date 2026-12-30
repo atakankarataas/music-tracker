@@ -68,8 +68,13 @@
   font-variant-numeric: tabular-nums;
 }
 
+.resultsStack {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .bestMatch {
   min-width: 0;
+  max-width: 100%;
   display: flex;
   align-items: center;
   gap: 14px;

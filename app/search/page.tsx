@@ -111,7 +111,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       {!hasResults ? (
         <EmptyState title="No results" detail={`Nothing in your archive matches “${trimmedQuery}”.`} />
       ) : (
-        <div className="search-results">
+        <div className={`search-results ${styles.resultsStack}`}>
           {bestMatch ? (
             <Link className={styles.bestMatch} href={entityHref("artist", bestMatch.name, bestMatch.id)}>
               <Artwork kind="artist" priority size={64} src={bestMatch.imageUrl} />

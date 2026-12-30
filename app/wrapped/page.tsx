@@ -3,7 +3,7 @@ import Image from "next/image";
 import { ArrowUpRight, Disc3 } from "lucide-react";
 import { getWrappedData } from "@/lib/wrapped";
 import { wrappedRange } from "@/lib/periods";
-import { EntityList, Surface, SectionHeader, StatTile } from "@/components/ui";
+import { Artwork, EntityList, Surface, SectionHeader, StatTile } from "@/components/ui";
 import { LineChart } from "@/components/charts";
 import { PlaylistExport } from "@/components/playlist-export";
 import { WrappedControls } from "@/components/wrapped-controls";
@@ -30,7 +30,7 @@ export default async function WrappedPage({ searchParams }: { searchParams: Prom
       <span className={styles.heroStamp}>VOL. {String(year).slice(-2)} / ATAKAN.FM</span>
     </header>
     <section className="stats-grid"><StatTile label="Plays" value={formatNumber(data.totalPlays)} /><StatTile label="Different artists" value={formatNumber(artistCount)} /><StatTile label="Tracks in rotation" value={formatNumber(data.tracks)} /><StatTile label="Days with music" value={formatNumber(data.activeDays)} /></section>
-    {!!topArtists.length && <section><div className={styles.sectionTitle}><span>THE ONES YOU CAME BACK TO</span><h2>Your main characters.</h2></div><div className={styles.podium}>{topArtists.slice(0, 3).map((item, i) => <Link href={artistHref(item.name)} className={styles.artist} key={item.name}><span className={styles.rank}>0{i + 1}</span><div><span>{i === 0 ? "YOUR HEADLINER" : "ON HEAVY ROTATION"}</span><h3>{item.name}</h3><p>{formatNumber(item.plays)} plays</p></div><ArrowUpRight size={22} /></Link>)}</div></section>}
+    {!!topArtists.length && <section><div className={styles.sectionTitle}><span>THE ONES YOU CAME BACK TO</span><h2>Your main characters.</h2></div><div className={styles.podium}>{topArtists.slice(0, 3).map((item, i) => <Link href={artistHref(item.name)} className={styles.artist} key={item.name}><Artwork src={item.imageUrl} kind="artist" size={i === 0 ? 112 : 72} /><span className={styles.rank}>0{i + 1}</span><div className={styles.artistCopy}><span>{i === 0 ? "YOUR HEADLINER" : "ON HEAVY ROTATION"}</span><h3>{item.name}</h3><p>{formatNumber(item.plays)} plays</p></div><ArrowUpRight size={22} aria-hidden="true" /></Link>)}</div></section>}
     <Surface><SectionHeader title="The shape of your year" detail="Every rise, every quiet month. Ranked by recorded plays." /><LineChart data={data.activity} /></Surface>
     <div id="year-rankings" className={styles.rankings}>
       <Surface>

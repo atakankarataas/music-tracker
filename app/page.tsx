@@ -94,6 +94,8 @@ export default async function HomePage({
       </div>
 
       <Surface className={styles.hero}>
+        {/* The period's top artist, blurred, gives each range its own colour. */}
+        {range.topArtists[0]?.imageUrl ? <div aria-hidden="true" className={styles.backdrop}><Artwork kind="album" size={48} src={range.topArtists[0].imageUrl} /></div> : null}
         <div className={styles.heroCopy} data-hero>
           <h2>{heroLabel}</h2>
           <p><strong>{formatNumber(range.totalPlays)}</strong> {range.totalPlays === 1 ? "play" : "plays"}</p>
