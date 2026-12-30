@@ -1,6 +1,16 @@
 import "server-only";
 import { sql } from "@/lib/db";
 
+/** Only the own server makes backups; elsewhere there is nothing to report. */
+export async function getBackupStatus() {
+  if (!process.env.SITE_URL) return null;
+  const [row] = await sql<Array<{ finished_at: string | null; recent: boolean }>>`
+    SELECT max(finished_at) AS finished_at,
+      coalesce(max(finished_at) > now() - interval '30 hours', false) AS recent
+    FROM public.music_backup_status`;
+  return row;
+}
+
 export async function getSyncStatus() {
   const [row] = await sql`
     SELECT (SELECT row_to_json(r) FROM (SELECT started_at,finished_at,status,pages,fetched,inserted,

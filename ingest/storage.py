@@ -76,6 +76,28 @@ def store_plays(cur, plays):
       ON CONFLICT (played_at, spotify_id) DO NOTHING""")
     return cur.rowcount
 
+def measure_short(cur, plays):
+    """Spotify's live list sometimes holds plays that were stopped at once. The export
+    knows how short they were; saving that length keeps the row but stops counting it.
+    A row whose length is already known is never changed."""
+    if not plays:
+        return 0
+    cur.execute("SELECT pg_advisory_xact_lock(734201911)")
+    cur.execute("CREATE TEMP TABLE IF NOT EXISTS music_short (played_at timestamptz, spotify_id text, ms_played integer) ON COMMIT DROP")
+    cur.execute("TRUNCATE pg_temp.music_short")
+    execute_values(cur, 'INSERT INTO pg_temp.music_short VALUES %s',
+                   [(p['played_at'], p['spotify_id'], p['ms_played']) for p in plays], page_size=1000)
+    cur.execute("ANALYZE pg_temp.music_short")
+    cur.execute("""WITH nearest AS (
+        SELECT DISTINCT ON (s.id) s.id,c.ms_played FROM pg_temp.music_short c
+        JOIN public.scrobbles s ON s.spotify_id=c.spotify_id AND s.ms_played IS NULL
+          AND s.played_at BETWEEN c.played_at - interval '3 seconds' AND c.played_at + interval '3 seconds'
+        ORDER BY s.id,abs(extract(epoch FROM s.played_at-c.played_at))
+      ) UPDATE public.scrobbles s SET ms_played=n.ms_played,
+        ingest_sources=ARRAY(SELECT DISTINCT unnest(s.ingest_sources || ARRAY['export']))
+        FROM nearest n WHERE s.id=n.id""")
+    return cur.rowcount
+
 def drop_unconfirmed(cur, start, end):
     """An export is complete, so an observed play it does not list never counted."""
     cur.execute("SELECT pg_advisory_xact_lock(734201911)")

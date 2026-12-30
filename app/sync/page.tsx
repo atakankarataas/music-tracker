@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getSyncStatus } from "@/lib/discovery";
+import { getBackupStatus, getSyncStatus } from "@/lib/discovery";
 import { sql } from "@/lib/db";
 import { PageHeader, Surface, SectionHeader, StatTile } from "@/components/ui";
 import { formatNumber, formatRelativeDate } from "@/lib/format";
@@ -62,8 +62,9 @@ function formatRunSentence(run: SyncRun) {
 }
 
 export default async function SyncPage() {
-  const [data, rows] = await Promise.all([
+  const [data, backup, rows] = await Promise.all([
     getSyncStatus(),
+    getBackupStatus(),
     sql`SELECT * FROM public.music_sync_runs ORDER BY started_at DESC LIMIT 200`,
   ]);
 
@@ -92,7 +93,11 @@ export default async function SyncPage() {
           label="Last listen"
           value={data.last_play ? formatRelativeDate(data.last_play) : "No plays yet"}
         />
-        <StatTile label="Recorded plays" value={formatNumber(data.total)} />
+        <StatTile
+          label="Recorded plays"
+          value={formatNumber(data.total)}
+          detail={backup ? `${backup.recent ? "Backed up" : "Backup is late. Last one:"} ${backup.finished_at ? formatRelativeDate(backup.finished_at) : "never"}` : undefined}
+        />
         <StatTile
           label="Tracker"
           value={data.sync_recent === true && data.latest?.status !== "failed" ? "Running" : "Needs attention"}

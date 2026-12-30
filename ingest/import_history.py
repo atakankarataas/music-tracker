@@ -10,7 +10,7 @@ if str(ROOT) not in sys.path:
 
 import psycopg2
 from ingest.migrate import load_local_env
-from ingest.storage import drop_unconfirmed, parse_time, store_plays
+from ingest.storage import drop_unconfirmed, measure_short, parse_time, store_plays
 
 
 def export_play(item):
@@ -29,13 +29,24 @@ def export_play(item):
                 incognito_mode=item.get('incognito_mode'), source='export')
 
 
+def short_play(item):
+    """A play too short to count. It is only used to measure rows that already exist."""
+    if not isinstance(item, dict) or not item.get('ts'):
+        return None
+    ms, uri = item.get('ms_played'), item.get('spotify_track_uri') or ''
+    if type(ms) is not int or not 0 <= ms < 30000 or not uri.startswith('spotify:track:'):
+        return None
+    return dict(played_at=item['ts'], spotify_id=uri.split(':')[-1], ms_played=ms)
+
+
 def main():
     import os
     load_local_env()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('directory', nargs='?', type=Path, default=ROOT / 'Spotify Extended Streaming History')
     args = parser.parse_args()
-    files = sorted(args.directory.expanduser().glob('*.json'))
+    # macOS may add hidden "._" companions when files are copied.
+    files = sorted(path for path in args.directory.expanduser().glob('*.json') if not path.name.startswith('.'))
     if not files:
         parser.error('No JSON history files found')
     conn = psycopg2.connect(os.environ['DB_URI'], connect_timeout=15)
@@ -51,10 +62,11 @@ def main():
                 plays = [play for item in data if (play := export_play(item))]
                 with conn.cursor() as cur:
                     count = store_plays(cur, plays)
+                    short = measure_short(cur, [play for item in data if (play := short_play(item))])
                 conn.commit()
                 inserted += count
                 covered += [parse_time(play['played_at']) for play in plays]
-                print(f'{path.name}: {len(plays)} reconciled, {count} inserted')
+                print(f'{path.name}: {len(plays)} reconciled, {count} inserted, {short} too short to count')
             except Exception as exc:
                 conn.rollback()
                 failed.append(path.name)

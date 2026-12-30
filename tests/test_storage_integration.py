@@ -3,7 +3,7 @@ import os
 import unittest
 import uuid
 import psycopg2
-from ingest.storage import drop_unconfirmed, store_plays
+from ingest.storage import drop_unconfirmed, measure_short, store_plays
 
 
 @unittest.skipUnless(os.environ.get('MUSIC_TEST_DATABASE') == '1', 'opt-in database test')
@@ -40,9 +40,17 @@ class StorageDatabaseTests(unittest.TestCase):
                 (row,) = cur.fetchall()
                 self.assertEqual(row[:3], (61000, True, '00:10:00'))
                 self.assertEqual(set(row[3]), {'observed', 'export'})
+                # A play Spotify listed but that lasted seconds is measured, once, and kept.
+                self.assertEqual(store_plays(cur, [play('f', '1901-01-01T00:30:01Z', 'api')]), 1)
+                short = [dict(spotify_id=prefix+key, played_at='1901-01-01T00:30:00Z', ms_played=8000) for key in ('f', 'a')]
+                self.assertEqual(measure_short(cur, short), 1)
+                self.assertEqual(measure_short(cur, short), 0)
+                cur.execute('SELECT ms_played,ingest_sources FROM scrobbles WHERE spotify_id=%s', (prefix+'f',))
+                duration, sources = cur.fetchone()
+                self.assertEqual((duration, set(sources)), (8000, {'api', 'export'}))
                 self.assertEqual(drop_unconfirmed(cur, '1901-01-01T00:00:00Z', '1901-01-01T01:00:00Z'), 1)
                 cur.execute('SELECT count(*) FROM scrobbles WHERE artist_name=%s', (prefix,))
-                self.assertEqual(cur.fetchone()[0], 4)
+                self.assertEqual(cur.fetchone()[0], 5)
         finally:
             conn.rollback()
             conn.close()

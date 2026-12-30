@@ -16,4 +16,9 @@ rclone copyto "$DIR/$NAME" "$DEST/$NAME"
 find "$DIR" -name 'muzik-????????-??????.dump' | sort -r | tail -n +8 | xargs -r rm --
 rclone lsf --files-only --include 'muzik-????????-??????.dump' "$DEST" | sort -r | tail -n +31 |
   while read -r old; do rclone deletefile "$DEST/$old"; done
+# The site warns when this gets old.
+docker exec -i muzik-db psql -q -v ON_ERROR_STOP=1 -U postgres -d muzik -v bytes="$(stat -c %s "$DIR/$NAME")" <<'SQL'
+INSERT INTO public.music_backup_status(finished_at,bytes) VALUES(now(),:bytes)
+ON CONFLICT(singleton) DO UPDATE SET finished_at=excluded.finished_at,bytes=excluded.bytes;
+SQL
 echo "$(date -Is) OK $NAME $(stat -c %s "$DIR/$NAME") bytes"

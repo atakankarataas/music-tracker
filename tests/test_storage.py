@@ -1,11 +1,17 @@
 import unittest
 from ingest.storage import deduplicate_batch
-from ingest.import_history import export_play
+from ingest.import_history import export_play, short_play
 
 def play(at, track='track-a'):
     return dict(played_at=at, spotify_id=track, track_name=track, artist_name='artist')
 
 class StorageTests(unittest.TestCase):
+    def test_only_too_short_plays_are_measured(self):
+        row=dict(ts='2026-01-01T00:00:00Z',ms_played=8000,spotify_track_uri='spotify:track:x')
+        self.assertEqual(short_play(row),dict(played_at='2026-01-01T00:00:00Z',spotify_id='x',ms_played=8000))
+        for change in (dict(ms_played=30000),dict(ms_played=None),dict(ms_played=True),dict(ts=None),dict(spotify_track_uri='spotify:episode:x')):
+            self.assertIsNone(short_play({**row,**change}))
+
     def test_rounding_duplicates_in_either_order(self):
         a=play('2026-01-01T00:00:00Z'); b=play('2026-01-01T00:00:00.514Z')
         self.assertEqual(len(deduplicate_batch([a,b])),1)

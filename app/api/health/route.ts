@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { COOKIE_NAME, verifyToken } from "@/lib/auth";
 import { sql } from "@/lib/db";
+import { getBackupStatus } from "@/lib/discovery";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -13,6 +14,7 @@ export const runtime = "nodejs";
 // Uptime monitors treat any 2xx as healthy, 207 included. `?strict=1` answers 503
 // while the tracker is stale, so an ordinary monitor can raise the alert.
 export async function GET(request: Request) {
+  // A late backup counts as unhealthy too.
   const strict = new URL(request.url).searchParams.get("strict") === "1";
   const startedAt = performance.now();
 
@@ -35,16 +37,19 @@ export async function GET(request: Request) {
         (SELECT count(*)::text FROM music_read.scrobbles) AS total_plays
     `;
 
+    const backup = await getBackupStatus();
     const token = (await cookies()).get(COOKIE_NAME)?.value;
     const authorized = !!(token && process.env.SITE_PASSWORD &&
       await verifyToken(token, process.env.SITE_PASSWORD));
     const trackerHealthy = row.sync_recent === true && row.last_run_status !== "failed";
+    const healthy = trackerHealthy && backup?.recent !== false;
 
     return Response.json(
       {
         ok: true,
         database: "reachable",
         tracker: row.last_success === null ? "unreported" : trackerHealthy ? "current" : "stale",
+        ...(backup ? { backup: backup.recent ? "current" : "late" } : {}),
         ...(authorized ? {
           lastSyncAt: row.last_success,
           lastRunStatus: row.last_run_status,
@@ -56,7 +61,7 @@ export async function GET(request: Request) {
         databaseRttMs: Number((performance.now() - startedAt).toFixed(1)),
         timestamp: new Date().toISOString(),
       },
-      { status: trackerHealthy ? 200 : strict ? 503 : 207, headers: { "Cache-Control": "no-store" } },
+      { status: healthy ? 200 : strict ? 503 : 207, headers: { "Cache-Control": "no-store" } },
     );
   } catch {
     return Response.json(

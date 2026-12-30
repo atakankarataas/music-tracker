@@ -38,14 +38,17 @@ Copy the `Streaming_History_Audio_*.json` files to `/opt/muzik/export`, then on 
 cd /opt/muzik && docker compose run --rm ingest python ingest/import_history.py /export
 ```
 
-Exact rows replace the tracker's estimates. Estimates the export does not confirm
+Plays Spotify's live list holds but the export shows as under 30 seconds get that
+length, so they stay in the archive and stop counting. Exact rows replace the tracker's estimates. Estimates the export does not confirm
 are removed only when every file was imported. Running it twice changes nothing.
 
 ## Backups
 
 `/etc/cron.d/muzik` runs `backup.sh` at 03:50 UTC. It keeps 7 copies in
 `/opt/muzik/backups` and 30 in `gdrive:muzik-yedek`; the log is
-`/var/log/muzik-backup.log`. Nothing sends an alert when a backup fails.
+`/var/log/muzik-backup.log`. When the last good backup is over 30
+hours old, the Overview says "Backup is late" and `/api/health?strict=1` answers 503.
+Nothing is sent to a phone or mailbox.
 
 `/opt/muzik/restore-test.sh` restores the newest copy into a throwaway database and
 compares it with the live one.
