@@ -65,8 +65,14 @@ function load(file) {
   assert.equal(dates.wrappedRange('2026','2026-12-31').end,'2026-11-15');
   assert.equal(dates.wrappedRange('2026','2026-12-31').estimated,false);
   assert.equal(dates.wrappedRange('2026','2026-11-14').end,'2026-11-14');
-  assert.equal(dates.wrappedRange(undefined,'2027-01-01').year,2027);
-  assert.equal(dates.wrappedRange(undefined,'2027-01-01').end,'2027-01-01');
+  // January opens on the finished year; the new one can still be chosen.
+  assert.equal(dates.wrappedRange(undefined,'2027-01-31').year,2026);
+  assert.equal(dates.wrappedRange(undefined,'2027-01-31').end,'2026-11-15');
+  assert.equal(dates.wrappedRange(undefined,'2027-01-31').latestYear,2027);
+  assert.equal(dates.wrappedRange('2027','2027-01-01').end,'2027-01-01');
+  assert.equal(dates.wrappedRange(undefined,'2027-02-01').year,2027);
+  const format = load('lib/format.ts');
+  assert.equal(format.formatPlays(1),'1 play');assert.equal(format.formatPlays(2),'2 plays');assert.equal(format.formatPlays(0),'0 plays');
   assert.equal(dates.wrappedRange('2018','2026-09-28').year,2018);
   assert.equal(dates.localToday(new Date('2025-12-31T21:05:00Z')),'2026-01-01');
   // Ordinary custom ranges retain November/December and never use Wrapped's estimate.

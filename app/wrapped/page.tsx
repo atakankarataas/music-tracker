@@ -6,14 +6,14 @@ import { wrappedRange } from "@/lib/periods";
 import { Artwork, EntityList, PageWindow, Surface, SectionHeader, StatTile } from "@/components/ui";
 import { LineChart } from "@/components/charts";
 import { WrappedControls } from "@/components/wrapped-controls";
-import { formatDate, formatNumber } from "@/lib/format";
+import { formatDate, formatNumber, formatPlays } from "@/lib/format";
 import styles from "./wrapped.module.css";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Wrapped" };
 export default async function WrappedPage({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
   const { year: requested } = await searchParams;
-  const { year, start, end, latestYear, cutoff, estimated } = wrappedRange(requested);
+  const { year, start, end, currentYear, latestYear, cutoff, estimated } = wrappedRange(requested);
   const data = await getWrappedData(start, end);
   const topArtists = data.topArtists;
   const artistCount = data.artists;
@@ -30,12 +30,12 @@ export default async function WrappedPage({ searchParams }: { searchParams: Prom
     </header>
     </PageWindow>
     <Surface icon="library" title="Your year in numbers"><div className="stats-grid"><StatTile label="Plays" value={formatNumber(data.totalPlays)} /><StatTile label="Different artists" value={formatNumber(artistCount)} /><StatTile label="Tracks in rotation" value={formatNumber(data.tracks)} /><StatTile label="Days with music" value={formatNumber(data.activeDays)} /></div></Surface>
-    {!!topArtists.length && <Surface title="Your main characters"><div className={styles.podium}>{topArtists.slice(0, 3).map((item, i) => <Link href={artistHref(item.name)} className={styles.artist} key={item.name}><Artwork src={item.imageUrl} kind="artist" size={i === 0 ? 112 : 72} /><span className={styles.rank}>{i + 1}</span><div className={styles.artistCopy}><span>{i === 0 ? "Your headliner" : "On heavy rotation"}</span><h3>{item.name}</h3><p>{formatNumber(item.plays)} plays</p></div></Link>)}</div></Surface>}
+    {!!topArtists.length && <Surface title="Your main characters"><div className={styles.podium}>{topArtists.slice(0, 3).map((item, i) => <Link href={artistHref(item.name)} className={styles.artist} key={item.name}><Artwork src={item.imageUrl} kind="artist" size={i === 0 ? 112 : 72} /><span className={styles.rank}>{i + 1}</span><div className={styles.artistCopy}><span>{i === 0 ? "Your headliner" : "On heavy rotation"}</span><h3>{item.name}</h3><p>{formatPlays(item.plays)}</p></div></Link>)}</div></Surface>}
     <Surface><SectionHeader title="The shape of your year" detail="Every rise, every quiet month. Ranked by recorded plays." /><LineChart data={data.activity} /></Surface>
     <div id="year-rankings" className={styles.rankings}>
       <Surface>
         <SectionHeader title="Top artists" href={href("artists")} />
-        <EntityList items={topArtists.slice(0, 10)} kind="artist" valueLabel="plays" itemHref={item => artistHref(item.name)} />
+        <EntityList items={topArtists.slice(0, 10)} kind="artist" itemHref={item => artistHref(item.name)} />
       </Surface>
       <Surface>
         <SectionHeader title="Top songs" href={href("tracks")} />
@@ -46,6 +46,6 @@ export default async function WrappedPage({ searchParams }: { searchParams: Prom
         <EntityList items={data.topAlbums.slice(0, 10)} kind="album" />
       </Surface>
     </div>
-    <Surface icon="help" title="About these numbers"><p className="feature-footnote">{estimated ? "The 12 November cutoff is an estimate; Spotify said only “mid-November” for this year." : `Uses the dates Spotify published for ${year}: 1 January to ${formatDate(cutoff)}.`} Albums are ranked by plays, while Spotify also weighs how much of the album you heard, so that list can differ. <Link href={`/?period=custom&start=${start}&end=${year}-12-31`}>Browse any date range ↗</Link></p></Surface>
+    <Surface icon="help" title="About these numbers"><p className="feature-footnote">{estimated ? year === currentYear ? `Spotify has not published its dates for ${year} yet. This page counts up to ${formatDate(cutoff)}, an estimate based on earlier years.` : "The 12 November cutoff is an estimate; Spotify said only “mid-November” for this year." : `Uses the dates Spotify published for ${year}: 1 January to ${formatDate(cutoff)}.`} Albums are ranked by plays, while Spotify also weighs how much of the album you heard, so that list can differ. <Link href={`/?period=custom&start=${start}&end=${year}-12-31`}>Browse any date range ↗</Link></p></Surface>
   </div>;
 }

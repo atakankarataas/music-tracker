@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import type { ChartPoint } from "@/lib/data";
-import { formatNumber } from "@/lib/format";
+import { formatPlays } from "@/lib/format";
 
 import styles from "./clock-chart.module.css";
 
@@ -72,7 +72,7 @@ export function ClockChart({ data }: { data: ChartPoint[] }) {
       <p aria-live="polite" className={styles.reading}>
         <small>{active === null ? "Busiest hour" : `${Math.round((hour.value / total) * 1000) / 10}% of plays`}</small>
         <strong>{hour.label}:00</strong>
-        <span>{formatNumber(hour.value)} plays</span>
+        <span>{formatPlays(hour.value)}</span>
       </p>
     </div>
   );

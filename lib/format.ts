@@ -4,6 +4,15 @@ export function formatNumber(value: number | string | null | undefined) {
   return numberFormatter.format(Number(value ?? 0));
 }
 
+/** "1 play", "2 plays"; goes by the number as it is shown. */
+export function playsWord(value: number | string | null | undefined) {
+  return formatNumber(value) === "1" ? "play" : "plays";
+}
+
+export function formatPlays(value: number | string | null | undefined) {
+  return `${formatNumber(value)} ${playsWord(value)}`;
+}
+
 export function formatDate(value: string | Date) {
   return new Intl.DateTimeFormat("en", {
     day: "numeric",

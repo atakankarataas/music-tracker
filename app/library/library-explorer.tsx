@@ -18,7 +18,7 @@ import { useEffect, useRef, useState, useTransition, type CSSProperties } from "
 
 import styles from "@/app/library/library.module.css";
 import { Artwork, PageWindow, Surface } from "@/components/ui";
-import { entityHref, formatNumber } from "@/lib/format";
+import { entityHref, formatNumber, formatPlays, playsWord } from "@/lib/format";
 
 export type LibraryMode = "scrobbles" | "artists" | "albums" | "tracks";
 export type LibraryPeriod = "7d" | "30d" | "90d" | "180d" | "365d" | "all" | "custom";
@@ -259,7 +259,7 @@ export function LibraryExplorer({ data, state }: { data: LibraryViewData; state:
 
   const showRelated = Boolean(data.headerInfo)
     && ((state.filterType === "artist" && state.mode === "artists") || state.filterType === "album");
-  const resultLabel = `${formatNumber(data.totalItems)} ${state.mode === "scrobbles" ? "plays" : MODES.find((mode) => mode.value === state.mode)?.label.toLowerCase()}`;
+  const resultLabel = `${formatNumber(data.totalItems)} ${state.mode === "scrobbles" ? playsWord(data.totalItems) : MODES.find((mode) => mode.value === state.mode)?.label.toLowerCase()}`;
   const maxChartValue = Math.max(...data.chart.map((point) => point.value), 1);
   const customDateError = customStart && customEnd && customStart > customEnd;
 
@@ -321,7 +321,7 @@ export function LibraryExplorer({ data, state }: { data: LibraryViewData; state:
           <h1>{data.headerInfo?.title ?? "Library"}</h1>
           <p className="page-description">
             {data.headerInfo
-              ? `${formatNumber(data.headerInfo.count)} plays${data.headerInfo.trackCount ? ` · ${formatNumber(data.headerInfo.trackCount)} tracks` : ""}`
+              ? `${formatPlays(data.headerInfo.count)}${data.headerInfo.trackCount ? ` · ${formatNumber(data.headerInfo.trackCount)} tracks` : ""}`
               : "Every artist, album, track and play in your listening archive."}
           </p>
         </div>
@@ -473,7 +473,7 @@ export function LibraryExplorer({ data, state }: { data: LibraryViewData; state:
               onViewAll={(mode) => navigate({ mode, page: 1 })}
             />
           ) : data.items.length ? (
-            <LibraryRows items={data.items} mode={state.mode} onFilter={applyEntityFilter} countLabel="plays" />
+            <LibraryRows items={data.items} mode={state.mode} onFilter={applyEntityFilter} />
           ) : (
             <div className="library-empty">
               <Disc3 aria-hidden="true" size={22} strokeWidth={1.4} />
@@ -518,7 +518,7 @@ export function LibraryExplorer({ data, state }: { data: LibraryViewData; state:
               style={{ "--tooltip-x": `${((activeChartPoint.index + 0.5) / Math.max(data.chart.length, 1)) * 100}%` } as CSSProperties}
             >
               <span>{activeChartPoint.label}</span>
-              <strong>{formatNumber(activeChartPoint.value)} plays</strong>
+              <strong>{formatPlays(activeChartPoint.value)}</strong>
               <small>Click to filter this exact {data.chartMode}</small>
             </div>
           ) : null}
@@ -527,7 +527,7 @@ export function LibraryExplorer({ data, state }: { data: LibraryViewData; state:
               {data.chart.map((point, index) => (
                 <div key={`${point.label}-${index}`} role="listitem">
                   <button
-                    aria-label={`${point.label}, ${formatNumber(point.value)} plays`}
+                    aria-label={`${point.label}, ${formatPlays(point.value)}`}
                     onBlur={() => setActiveChartPoint(null)}
                     onClick={() => {
                       const range = chartDateRange(point.label, data.chartMode);
@@ -573,12 +573,10 @@ function LibraryRows({
   items,
   mode,
   onFilter,
-  countLabel = "plays",
 }: {
   items: LibraryItem[];
   mode: LibraryMode;
   onFilter: (mode: Exclude<LibraryMode, "scrobbles">, value: string) => void;
-  countLabel?: string;
 }) {
   return (
     <div className="library-rows">
@@ -611,7 +609,7 @@ function LibraryRows({
                 type="button"
               >
                 <i style={{ width: `${Math.max(2, Math.min(100, item.percent ?? 0))}%` }} />
-                <span><strong>{formatNumber(item.count)}</strong> {countLabel}</span>
+                <span><strong>{formatNumber(item.count)}</strong> {playsWord(item.count)}</span>
               </button>
             )}
           </article>

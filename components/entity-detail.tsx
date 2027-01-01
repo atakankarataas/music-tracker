@@ -21,7 +21,7 @@ import {
   type DetailPeriod,
   type DetailRankedItem,
 } from "@/lib/detail-features";
-import { entityHref, formatDate, formatNumber, formatRelativeDate } from "@/lib/format";
+import { entityHref, formatDate, formatNumber, formatPlays, formatRelativeDate, playsWord } from "@/lib/format";
 
 import styles from "./entity-detail.module.css";
 
@@ -88,7 +88,7 @@ function RankedList({
             </span>
             <span className={styles.rowCount}>
               <span>
-                <strong>{formatNumber(item.plays)}</strong> {period === "all" ? "plays" : "in period"}
+                <strong>{formatNumber(item.plays)}</strong> {period === "all" ? playsWord(item.plays) : "in period"}
               </span>
               {showLifetime && period !== "all" ? <small>{formatNumber(item.lifetimePlays)} lifetime</small> : null}
               <i aria-hidden="true"><b style={{ width: `${(item.plays / maximum) * 100}%` }} /></i>
@@ -247,7 +247,7 @@ export function EntityDetail({
     ? `${formatNumber(features.distinctAlbums)} album${features.distinctAlbums === 1 ? "" : "s"} in period`
     : data.kind === "album"
       ? features.averagePerTrack === null ? "No period average" : `${formatNumber(features.averagePerTrack)} average plays per track`
-      : `${formatNumber(features.periodPlays)} plays in selected period`;
+      : `${formatPlays(features.periodPlays)} in selected period`;
 
   return (
     <div className={`page-stack ${styles.detailPage}`}>
@@ -269,7 +269,7 @@ export function EntityDetail({
             <ul aria-label="Genres" className={styles.genres}>{context.genres.map((genre) => <li key={genre}>{genre}</li>)}</ul>
           ) : null}
           <div className={styles.heroMeta}>
-            <span><Headphones aria-hidden="true" size={15} /> {formatNumber(features.lifetimePlays)} lifetime plays</span>
+            <span><Headphones aria-hidden="true" size={15} /> {formatNumber(features.lifetimePlays)} lifetime {playsWord(features.lifetimePlays)}</span>
             <span><CalendarDays aria-hidden="true" size={15} /> Since {formatDate(data.firstPlay)}</span>
             <span><Clock3 aria-hidden="true" size={15} /> Last heard {exactDateTime.format(new Date(data.lastPlay))}</span>
           </div>
@@ -299,7 +299,7 @@ export function EntityDetail({
         />
         <MetricCard detail={topItemDetail} label={topItemLabel} value={topItemValue} />
         <MetricCard
-          detail={features.peak ? `${formatNumber(features.peak.plays)} plays` : "No activity in this period"}
+          detail={features.peak ? `${formatPlays(features.peak.plays)}` : "No activity in this period"}
           label="Peak period"
           value={features.peak?.label ?? "—"}
         />

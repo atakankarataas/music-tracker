@@ -35,11 +35,18 @@ const OFFICIAL_WRAPPED_CUTOFFS: Record<number, string> = { 2026: "11-15" };
  * assumption, never an official cutoff. Keep it out of free-range browsing. */
 export const WRAPPED_CUTOFF = "11-12";
 
+/** In January the new year holds next to nothing, so pages that stand for
+ * "the year" look back instead. */
+export function isNewYear(today = localToday()) {
+  return today.slice(5, 7) === "01";
+}
+
 export function wrappedRange(requested?: string, today = localToday()) {
   const currentYear = Number(today.slice(0, 4));
   const latestYear = currentYear;
-  const candidate = requested && /^\d{4}$/.test(requested) ? Number(requested) : latestYear;
-  const year = candidate >= 2018 && candidate <= latestYear ? candidate : latestYear;
+  const candidate = requested && /^\d{4}$/.test(requested) ? Number(requested) : 0;
+  const usual = isNewYear(today) ? latestYear - 1 : latestYear;
+  const year = candidate >= 2018 && candidate <= latestYear ? candidate : usual;
   const official = OFFICIAL_WRAPPED_CUTOFFS[year];
   const cutoff = `${year}-${official ?? WRAPPED_CUTOFF}`;
   return { year, currentYear, latestYear, start: `${year}-01-01`, end: year === currentYear && today < cutoff ? today : cutoff,

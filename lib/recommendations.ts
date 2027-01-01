@@ -30,7 +30,8 @@ export async function getRecommendations(period: RecommendationPeriod, requested
     seeds AS (
       SELECT artist_id AS id, artist_name AS name, sum(play_weight)::double precision AS plays
       FROM music_read.artist_plays, bounds WHERE artist_id IS NOT NULL
-        AND played_at >= (CASE WHEN ${period}='year' THEN date_trunc('year',bounds.today)::date ELSE bounds.today-29 END)::timestamp AT TIME ZONE 'Europe/Istanbul'
+        AND played_at >= (CASE WHEN ${period}='year' THEN CASE WHEN extract(month FROM bounds.today)=1
+          THEN bounds.today-364 ELSE date_trunc('year',bounds.today)::date END ELSE bounds.today-29 END)::timestamp AT TIME ZONE 'Europe/Istanbul'
         AND played_at <= now()
       GROUP BY artist_id,artist_name ORDER BY plays DESC,name LIMIT 10
     ), familiar AS (

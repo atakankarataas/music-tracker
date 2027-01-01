@@ -154,10 +154,10 @@ steps and the restore test are in [server/README.md](server/README.md#backups).
 
 ## Archive features
 
-- **Wrapped** (`/wrapped`): an estimated yearly recap, opening on the current year, separate from
+- **Wrapped** (`/wrapped`): an estimated yearly recap, opening on the current year (the last one in January), separate from
   free calendar ranges. See the artist-credit and Wrapped methodology below.
 - **Discover** (`/discover`): artists that never appear in the archive, found next to
-  the favourites of the last 30 days or this year, then unheard songs by those
+  the favourites of the last 30 days or this year (the last 12 months in January), then unheard songs by those
   favourites and a few underplayed ones. Spotify no longer shares similar artists, so
   Deezer's open catalogue is asked; it receives artist names only. Answers are kept for
   a week (artists) or six hours (songs), requests time out after five seconds and

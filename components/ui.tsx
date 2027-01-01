@@ -5,7 +5,7 @@ import { Disc3, Music2, User } from "lucide-react";
 import { Window } from "@/components/window";
 import { WindowToolbar } from "@/components/window-toolbar";
 import { iconFor, XpIcon, type IconName } from "@/components/xp-icon";
-import { entityHref, formatNumber, formatRelativeDate } from "@/lib/format";
+import { entityHref, formatPlays, formatRelativeDate } from "@/lib/format";
 import type { EntityItem, RecentPlay } from "@/lib/data";
 
 /** Title bar, optional information strip and window buttons around a section.
@@ -182,10 +182,8 @@ export function Artwork({
 export function EntityList({
   items,
   kind,
-  valueLabel = "plays",
   itemHref,
 }: {
-  valueLabel?: string;
   itemHref?: (item: EntityItem) => string;
   items: EntityItem[];
   kind: "artist" | "album" | "track";
@@ -204,7 +202,7 @@ export function EntityList({
             <strong>{item.name}</strong>
             {item.secondary ? <small>{item.secondary}</small> : null}
           </span>
-          <span className="play-count">{formatNumber(item.plays)} {valueLabel}</span>
+          <span className="play-count">{formatPlays(item.plays)}</span>
         </Link>
       ))}
     </div>

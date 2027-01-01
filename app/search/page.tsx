@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 
 import { Artwork, EmptyState, EntityList, PageHeader, SectionHeader, Surface } from "@/components/ui";
 import { searchEntities, type EntityItem } from "@/lib/data";
-import { entityHref, formatNumber } from "@/lib/format";
+import { entityHref, formatNumber, formatPlays } from "@/lib/format";
 import { getHomePeriodData } from "@/lib/home-features";
 
 import styles from "./search.module.css";
@@ -33,7 +33,7 @@ function CompactRepeatList({
             <strong>{item.name}</strong>
             {item.secondary ? <small>{item.secondary}</small> : null}
           </span>
-          <span className={styles.compactCount}>{formatNumber(item.plays)} plays</span>
+          <span className={styles.compactCount}>{formatPlays(item.plays)}</span>
         </Link>
       ))}
     </div>

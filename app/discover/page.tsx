@@ -4,6 +4,7 @@ import { RefreshCw } from "lucide-react";
 
 import { Artwork, PageHeader, Surface } from "@/components/ui";
 import { getNewArtists } from "@/lib/new-artists";
+import { isNewYear } from "@/lib/periods";
 import type { RecommendationTrack } from "@/lib/recommendation-ranking";
 import { getRecommendations, type Seed } from "@/lib/recommendations";
 import styles from "./discover.module.css";
@@ -48,7 +49,7 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
       <div className={styles.toolbar}>
         <nav className="segmented" aria-label="Recommendation listening period">
           <Link href="/discover?period=30d" prefetch={false} aria-current={period === "30d" ? "page" : undefined}>Last 30 days</Link>
-          <Link href="/discover?period=year" prefetch={false} aria-current={period === "year" ? "page" : undefined}>This year</Link>
+          <Link href="/discover?period=year" prefetch={false} aria-current={period === "year" ? "page" : undefined}>{isNewYear() ? "Last 12 months" : "This year"}</Link>
         </nav>
         <Link className="button" href={`/discover?period=${period}&refresh=${(data.refresh + 1) % 51}`} prefetch={false}><RefreshCw size={16} /> Refresh picks</Link>
       </div>
