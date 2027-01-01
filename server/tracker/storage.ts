@@ -1,15 +1,53 @@
 import type { Sql } from "npm:postgres@3.4.9";
+import { type Credit, type Play, prepare } from "./core.ts";
 import {
-  type Credit,
-  type Play,
-  prepare,
-} from "./core.ts";
-import { observe, type Player, type Session, type Skipped } from "./watch.ts";
+  observe,
+  type Player,
+  remember,
+  type Session,
+  type Skipped,
+  tooShort,
+  type Watched,
+  watched,
+} from "./watch.ts";
 
 /** A song that was paused and lost from sight may be finished much later. If
  * nothing else was played in between, that ending belongs to the same play.
  * ingest/storage.py follows the same rule. */
 const RESUMED = "3 hours";
+
+type Inserted = {
+  id: string;
+  spotify_id: string | null;
+  track_name: string;
+  artist_name: string;
+  played_at: Date | string;
+};
+
+/** Give new plays from Spotify's list their real length when we saw that they
+ * were too short. They stay in the archive but do not count. */
+async function measureShort(tx: Sql, rows: Inserted[]) {
+  if (!rows.length) return;
+  const [state] = await tx`SELECT session,recent
+    FROM public.music_playback_watch WHERE singleton`;
+  if (!state) return;
+  const current = state.session as Session | null;
+  const seen = [
+    ...(state.recent as Watched[]),
+    ...(current?.startedAt === undefined ? [] : [watched(current)]),
+  ];
+  for (const row of rows) {
+    const ms = tooShort({
+      id: row.spotify_id,
+      name: row.track_name,
+      artist: row.artist_name,
+      playedAt: new Date(row.played_at).getTime(),
+    }, seen);
+    if (ms !== null) {
+      await tx`UPDATE public.scrobbles SET ms_played=${ms} WHERE id=${row.id}`;
+    }
+  }
+}
 
 /** Use the Python importer/tracker's lock, track identity and +/-3 second match.
  * API writes fill metadata but never overwrite measured export duration/flags. */
@@ -65,8 +103,10 @@ export async function storeBatch(
         SELECT c.track_name,c.artist_name,c.album_name,c.played_at,c.spotify_id,c.image_url,c.album_id,c.artist_id,
           c.duration_ms,ARRAY[c.source] FROM c
         WHERE NOT EXISTS(SELECT 1 FROM public.scrobbles s WHERE ${match})
-        ON CONFLICT(played_at,spotify_id) DO NOTHING RETURNING id`;
+        ON CONFLICT(played_at,spotify_id) DO NOTHING
+        RETURNING id,spotify_id,track_name,artist_name,played_at`;
       inserted = result.length;
+      await measureShort(tx as unknown as Sql, result as unknown as Inserted[]);
       // Ending again within 30 seconds means this round was shorter than that,
       // as when a mix transition is tried repeatedly. Keep it without counting.
       await tx`WITH c AS (${candidates}) UPDATE public.scrobbles s SET excluded='restarted'
@@ -135,7 +175,7 @@ export async function storeLook(
     const scoped = tx as unknown as Sql;
     await tx`INSERT INTO public.music_playback_watch(singleton) VALUES(true) ON CONFLICT DO NOTHING`;
     const [state] =
-      await tx`SELECT session,looked_at FROM public.music_playback_watch WHERE singleton FOR UPDATE`;
+      await tx`SELECT session,looked_at,recent FROM public.music_playback_watch WHERE singleton FOR UPDATE`;
     const last = state.looked_at ? new Date(state.looked_at).getTime() : null;
     if (last !== null && now <= last) return 0;
     const { session, skipped } = observe(
@@ -144,9 +184,17 @@ export async function storeLook(
       player,
       now,
     );
+    // A private session clears what came before it as well.
+    const recent = player?.device?.is_private_session ? [] : remember(
+      state.recent as Watched[],
+      state.session as Session | null,
+      session,
+    );
     await tx`UPDATE public.music_playback_watch SET looked_at=${
       new Date(now).toISOString()
-    },session=${session ? tx.json(session as never) : null} WHERE singleton`;
+    },session=${session ? tx.json(session as never) : null},recent=${
+      tx.json(recent as never)
+    } WHERE singleton`;
     if (!skipped) return 0;
     const { plays, credits } = prepare([{
       track: skipped.track,

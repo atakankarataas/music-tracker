@@ -49,6 +49,10 @@ Set `excluded = 'mix'` on rows in `public.scrobbles` and the site stops counting
 set it back to NULL to count them again. The tracker sets `'restarted'` itself when the
 same song ends again within 30 seconds, unless an export shows a longer play.
 
+Spotify's live list also holds the song that was merely on screen when the app was
+closed. When the tracker saw that it ran under 30 seconds, it saves that length and the
+play does not count. Plays it cannot be sure about keep counting until an export.
+
 ## Backups
 
 `/etc/cron.d/muzik` runs `backup.sh` at 03:50 UTC. It keeps 7 copies in

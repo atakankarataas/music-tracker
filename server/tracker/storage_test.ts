@@ -25,6 +25,7 @@ Deno.test({
       UNIQUE NULLS NOT DISTINCT(played_at,spotify_id)) ON COMMIT DROP`;
         await tx`CREATE TEMP TABLE music_track_artists(spotify_id text,position smallint,artist_id text,artist_name text,
       is_featured boolean,fetched_at timestamptz DEFAULT now(),PRIMARY KEY(spotify_id,position)) ON COMMIT DROP`;
+        await tx`CREATE TEMP TABLE music_playback_watch(singleton boolean PRIMARY KEY,looked_at timestamptz,session jsonb,recent jsonb NOT NULL DEFAULT '[]') ON COMMIT DROP`;
         const scoped = new Proxy(
           function (strings: TemplateStringsArray, ...values: unknown[]) {
             const safe = strings.map((s) =>
@@ -106,7 +107,6 @@ Deno.test({
           1,
         );
 
-        await tx`CREATE TEMP TABLE music_playback_watch(singleton boolean PRIMARY KEY,looked_at timestamptz,session jsonb) ON COMMIT DROP`;
         const start = Date.parse("2026-02-01T00:00:00Z");
         const look = (id: string, second: number, progress: number) =>
           storeLook(scoped, {
@@ -185,6 +185,29 @@ Deno.test({
         const again = ended("skipped", 430);
         assert.equal(await storeBatch(scoped, again.plays, again.credits), 1);
         assert.equal((await saved("skipped")).length, 2);
+
+        // On screen for five seconds when the app was closed: kept, not counted.
+        const named = (id: string) => ({ ...sample(id, "").track, name: id });
+        const see = (id: string, second: number, progress: number, on = true) =>
+          storeLook(scoped, {
+            is_playing: on,
+            currently_playing_type: "track",
+            progress_ms: progress * 1000,
+            item: named(id),
+          }, start + (500 * 60 + second) * 1000);
+        await see("whole", 0, 199);
+        await see("closed", 15, 5);
+        await see("closed", 30, 6, false);
+        await storeLook(scoped, null, start + (500 * 60 + 45) * 1000);
+        const list = prepare([["whole", 500.1], ["closed", 520]].map((
+          [id, minute],
+        ) => ({
+          played_at: new Date(start + Number(minute) * 60_000).toISOString(),
+          track: named(String(id)),
+        })));
+        assert.equal(await storeBatch(scoped, list.plays, list.credits), 2);
+        assert.equal((await saved("closed"))[0].ms_played, 6000);
+        assert.equal((await saved("whole"))[0].ms_played, null);
 
         // Restarts within 30 seconds are kept but marked, also across syncs and
         // when the earlier one arrives last. Other songs are left alone.
